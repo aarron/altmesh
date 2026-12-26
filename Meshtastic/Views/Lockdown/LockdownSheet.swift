@@ -134,7 +134,7 @@ private struct PassphraseEntryContent: View {
 	}
 
 	var body: some View {
-		Form {
+		AltForm {
 			Section {
 				Text(hintKey)
 					.font(.footnote)

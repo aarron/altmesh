@@ -18,7 +18,7 @@ import os
 final class WatchLocationManager: NSObject, ObservableObject {
 
 	private let manager = CLLocationManager()
-	private let logger = Logger(subsystem: "gvh.MeshtasticClient.watchkitapp", category: "📍 Location")
+	private let logger = Logger(subsystem: "com.aarronwalter.altmesh.watchkitapp", category: "📍 Location")
 
 	/// Current heading in degrees (0‑360). Updated from the magnetometer when
 	/// available, otherwise falls back to GPS course.

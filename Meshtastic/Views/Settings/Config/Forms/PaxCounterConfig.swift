@@ -47,6 +47,6 @@ struct PaxCounterConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.savePaxcounterModuleConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("PAX Counter Config")
+		.navigationTitle("People counter")
 	}
 }

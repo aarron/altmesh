@@ -743,7 +743,7 @@ struct SheetNavigationStack<Content: View>: View {
 
 	var body: some View {
 		switch host {
-		case .window: NavigationStack(root: content)
+		case .window: NavigationStack(root: content).environment(\.openRadio, nil)
 		case .panel: content()
 		}
 	}

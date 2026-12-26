@@ -39,7 +39,7 @@ struct BackupManagement: View {
 	}
 
 	var body: some View {
-		List {
+		AltList {
 			// Total storage section
 			Section {
 				HStack {
@@ -55,7 +55,7 @@ struct BackupManagement: View {
 			}
 
 			// Backup list section
-			Section(header: Text("Node Backups")) {
+			Section(header: SectionTitle("Node Backups")) {
 				if backups.isEmpty {
 					Text("No backups available")
 						.foregroundColor(.secondary)
@@ -114,7 +114,7 @@ struct BackupManagement: View {
 				}
 			}
 		}
-		.navigationTitle("Backup Management")
+		.navigationTitle("Stored backups")
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
 			ToolbarItem(placement: .primaryAction) {

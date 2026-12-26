@@ -78,7 +78,7 @@ struct TelemetrySnapshot: Codable, Equatable {
 	}
 }
 
-/// A node's metrics log, named as the `metrics` value of a `meshtastic:///nodes` link.
+/// A node's metrics log, named as the `metrics` value of a `altmesh:///nodes` link.
 enum NodeMetricsLog: String {
 	case environment
 	case airQuality

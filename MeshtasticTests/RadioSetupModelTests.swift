@@ -71,10 +71,6 @@ struct RadioSetupModelTests {
 		#expect(model.path == [.region, .preset])
 	}
 
-	@Test func everyStepHasItsOwnScreenName() {
-		#expect(Set(RadioSetupStep.allCases.map(\.screenName)).count == RadioSetupStep.allCases.count)
-	}
-
 	// MARK: Region and preset
 
 	@Test func nothingChangesUntilTheUserDoes() {

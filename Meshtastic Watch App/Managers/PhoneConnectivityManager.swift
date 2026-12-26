@@ -32,7 +32,7 @@ final class PhoneConnectivityManager: NSObject, ObservableObject {
 
 	// MARK: - Private
 
-	private let logger = Logger(subsystem: "gvh.MeshtasticClient.watchkitapp", category: "📱 Phone")
+	private let logger = Logger(subsystem: "com.aarronwalter.altmesh.watchkitapp", category: "📱 Phone")
 	private var session: WCSession?
 
 	// MARK: - Lifecycle

@@ -57,7 +57,6 @@ private struct NetworkRow: View {
 				},
 				onCancel: { showPasswordSheet = false }
 			)
-			.trackScreen(.wifiPassword)
 			.presentationDetents([.medium])
 			.presentationBackground(.regularMaterial)
 			#if !targetEnvironment(macCatalyst)
@@ -81,7 +80,7 @@ struct PasswordEntrySheet: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			Form {
+			AltForm {
 				Section {
 					LabeledContent("Network") {
 						Text(ssid).foregroundColor(.secondary)
@@ -135,7 +134,7 @@ struct WifiNetworkListView: View {
 	@State private var hiddenPassword = ""
 
 	var body: some View {
-		List {
+		AltList {
 			Section {
 				ForEach(networks) { network in
 					NetworkRow(network: network, onSelect: onSelectNetwork)
@@ -164,7 +163,6 @@ struct WifiNetworkListView: View {
 				},
 				onCancel: { showOtherSheet = false }
 			)
-			.trackScreen(.hiddenWiFiNetwork)
 			.presentationDetents([.medium])
 			.presentationBackground(.regularMaterial)
 			#if !targetEnvironment(macCatalyst)
@@ -187,7 +185,7 @@ private struct HiddenNetworkSheet: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			Form {
+			AltForm {
 				Section {
 					LabeledContent("Network Name") {
 						TextField("SSID", text: $ssid)

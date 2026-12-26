@@ -14,6 +14,15 @@ enum TransportType: String, CaseIterable, Codable {
 	case tcp = "TCP"
 	case serial = "Serial"
 	
+	/// What to call it on screen.
+	var plainName: String {
+		switch self {
+		case .ble: String(localized: "Bluetooth")
+		case .tcp: String(localized: "Network", comment: "A radio connected over Wi-Fi or Ethernet")
+		case .serial: String(localized: "USB", comment: "A radio connected by cable")
+		}
+	}
+
 	var icon: Image {
 		switch self {
 		case .ble:

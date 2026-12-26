@@ -50,10 +50,14 @@ struct ImportDeviceProfileView: View {
 		}
 	}
 
-	init(plan: DeviceProfileImportPlan) {
+	/// Putting back the radio's own saved copy, rather than a file that may be another radio's.
+	private let isRestoring: Bool
+
+	init(plan: DeviceProfileImportPlan, selection: Set<ImportSection>? = nil) {
 		self.plan = plan
+		isRestoring = selection != nil
 		// Default every present section ON except Security & Identity.
-		_selection = State(initialValue: Set(plan.presentSections.filter(\.defaultsOn)))
+		_selection = State(initialValue: selection ?? Set(plan.presentSections.filter(\.defaultsOn)))
 	}
 
 	private var connectedNode: NodeInfoEntity? {
@@ -77,7 +81,7 @@ struct ImportDeviceProfileView: View {
 					resultList(result)
 				}
 			}
-			.navigationTitle("Import Configuration")
+			.navigationTitle(isRestoring ? "Restore" : "Import Configuration")
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
@@ -95,13 +99,13 @@ struct ImportDeviceProfileView: View {
 				}
 				if isReviewing && !isApplying {
 					ToolbarItem(placement: .confirmationAction) {
-						Button("Import") { isPresentingConfirm = true }
+						Button(isRestoring ? "Continue" : "Import") { isPresentingConfirm = true }
 							.disabled(!canImport)
 					}
 				}
 			}
-			.hostedConfirmation("Apply Configuration", isPresented: $isPresentingConfirm, titleVisibility: .visible) {
-				Button("Apply Configuration", role: .destructive) { startImport() }
+			.hostedConfirmation(isRestoring ? "Restore these settings?" : "Apply Configuration", isPresented: $isPresentingConfirm, titleVisibility: .visible) {
+				Button(isRestoring ? "Restore" : "Apply Configuration", role: .destructive) { startImport() }
 				Button("Cancel", role: .cancel) { }
 			} message: {
 				Text(confirmationMessage)
@@ -136,9 +140,11 @@ struct ImportDeviceProfileView: View {
 
 	@ViewBuilder
 	private var reviewList: some View {
-		List {
+		AltList {
 			Section {
-				Text("Apply this saved configuration to \(connectedNode?.user?.localLongName ?? "the connected node").")
+				Text(isRestoring
+					 ? "Puts back the settings this app saved from \(connectedNode?.user?.localLongName ?? "your radio") before the update."
+					 : "Apply this saved configuration to \(connectedNode?.user?.localLongName ?? "the connected node").")
 					.font(.callout)
 				if !accessoryManager.isConnected {
 					Label("Connect to a radio before importing.", systemImage: "antenna.radiowaves.left.and.right.slash")
@@ -152,7 +158,8 @@ struct ImportDeviceProfileView: View {
 				}
 			}
 
-			if plan.containsSensitive(in: selection) {
+			// Its own settings coming back need no warning about where they came from.
+			if !isRestoring, plan.containsSensitive(in: selection) {
 				Section {
 					Label {
 						VStack(alignment: .leading, spacing: 4) {
@@ -173,7 +180,7 @@ struct ImportDeviceProfileView: View {
 			// `plan.willReboot` describes individual items, so it understates this and must not gate the warning.
 			if !selection.isEmpty {
 				Section {
-					Label("Applying these settings reboots the radio; it will briefly disconnect.", systemImage: "arrow.clockwise.circle")
+					Label(isRestoring ? "The radio restarts and disconnects for a moment." : "Applying these settings reboots the radio; it will briefly disconnect.", systemImage: "arrow.clockwise.circle")
 						.font(.caption)
 						.foregroundColor(.orange)
 				}
@@ -182,7 +189,7 @@ struct ImportDeviceProfileView: View {
 			// The radio acks module configs it has no handler for, so an unsupported item would look like it
 			// applied while being silently discarded. Report it here instead of sending it.
 			if !plan.unsupported.isEmpty {
-				Section("Not Supported by This Radio") {
+				Section(header: SectionTitle("Not Supported by This Radio")) {
 					ForEach(plan.unsupported, id: \.item.kind) { entry in
 						VStack(alignment: .leading, spacing: 2) {
 							Label(entry.item.kind.displayName, systemImage: "slash.circle")
@@ -195,7 +202,7 @@ struct ImportDeviceProfileView: View {
 				}
 			}
 
-			Section("Sections to Import") {
+			Section(header: SectionTitle(isRestoring ? "What to restore" : "Sections to Import")) {
 				ForEach(plan.presentSections) { section in
 					sectionRow(section)
 				}
@@ -248,7 +255,9 @@ struct ImportDeviceProfileView: View {
 				.font(.caption)
 				.foregroundColor(.secondary)
 			if section == .security {
-				Text("Changes this node's identity (private/public key) and admin keys — can break existing direct messages and lock local administration.")
+				Text(isRestoring
+					 ? "Puts back this radio's own security key, so people who message it directly don't get errors."
+					 : "Changes this node's identity (private/public key) and admin keys — can break existing direct messages and lock local administration.")
 					.font(.caption2)
 					.foregroundColor(.orange)
 			}
@@ -322,7 +331,7 @@ struct ImportDeviceProfileView: View {
 
 	@ViewBuilder
 	private func resultList(_ result: DeviceProfileImportResult) -> some View {
-		List {
+		AltList {
 			Section {
 				if result.isCompleteSuccess {
 					// Sends are fire-and-forget (no device ack), so report what was sent and nudge the user
@@ -364,7 +373,7 @@ struct ImportDeviceProfileView: View {
 			// Applying MQTT or Serial config makes the firmware drop Bluetooth, so those two are sent last,
 			// after everything else is safely saved. Over BLE the link is usually already gone by then.
 			if !result.requiresReconnect.isEmpty {
-				Section("Needs a Second Pass") {
+				Section(header: SectionTitle("Needs a Second Pass")) {
 					Text("Reconnect to the node and import these again — they could not be sent because applying them disconnects the radio.")
 						.font(.caption)
 						.foregroundColor(.secondary)
@@ -375,7 +384,7 @@ struct ImportDeviceProfileView: View {
 			}
 			// The radio acks writes it silently discards, so "sent" is not "applied". Reading the config
 			// back after the reboot is the only way to tell.
-			Section("Check What Applied") {
+			Section(header: SectionTitle("Check What Applied")) {
 				if let verification {
 					if let unavailable = verification.unavailable {
 						Text(unavailable).font(.caption).foregroundColor(.secondary)
@@ -411,7 +420,7 @@ struct ImportDeviceProfileView: View {
 				if shouldVerify { runVerification(result) }
 			}
 			if let failed = result.failed {
-				Section("Failed") {
+				Section(header: SectionTitle("Failed")) {
 					VStack(alignment: .leading, spacing: 2) {
 						Text(failed.kind.displayName)
 						Text(failed.message).font(.caption).foregroundColor(.secondary)
@@ -419,14 +428,14 @@ struct ImportDeviceProfileView: View {
 				}
 			}
 			if !result.applied.isEmpty {
-				Section("Sent") {
+				Section(header: SectionTitle("Sent")) {
 					ForEach(result.applied, id: \.rawValue) { kind in
 						Label(kind.displayName, systemImage: "checkmark").foregroundColor(.secondary)
 					}
 				}
 			}
 			if !result.skipped.isEmpty {
-				Section("Not Applied") {
+				Section(header: SectionTitle("Not Applied")) {
 					ForEach(result.skipped, id: \.rawValue) { kind in
 						Text(kind.displayName).foregroundColor(.secondary)
 					}
@@ -544,6 +553,9 @@ struct ImportDeviceProfileView: View {
 	}
 
 	private var confirmationMessage: String {
+		if isRestoring {
+			return String(localized: "Your radio's current settings are replaced with the saved ones. It restarts to apply them.")
+		}
 		var lines: [String] = []
 		if plan.containsSensitive(in: selection) {
 			lines.append("This overwrites sensitive security material on the connected node.".localized)

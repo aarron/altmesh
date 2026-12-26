@@ -116,7 +116,7 @@ struct MeshNodeMapWidget: Widget {
 			MeshNodeMapWidgetView(entry: entry)
 				.containerBackground(for: .widget) { Style.background }
 				.environment(\.colorScheme, .dark)
-				.widgetURL(URL(string: "meshtastic:///map"))
+				.widgetURL(URL(string: "altmesh:///map"))
 		}
 		.configurationDisplayName("Node Map")
 		.description("Your mesh's nodes on a map.")

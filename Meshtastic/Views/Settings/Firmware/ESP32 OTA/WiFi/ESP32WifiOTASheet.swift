@@ -15,7 +15,7 @@ struct ESP32WifiOTASheet: View {
 	@Environment(\.modelContext) var context
 	@Environment(\.firmwareUpdateRadio) private var radio
 	@StateObject var ota = ESP32WifiOTAViewModel()
-	/// The update being reported to Datadog; a retry starts a new one.
+	/// The update being logged; a retry starts a new one.
 	@State private var attempt: FirmwareFlashAttempt?
 	
 	// The file we're updating, and the place we're updating it to

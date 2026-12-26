@@ -183,7 +183,6 @@ struct ShareChannels: View {
 			}
 			.hostedSheet(isPresented: $showingHelp) {
 				ChannelsHelp()
-					.trackScreen(.channelsHelp)
 					.presentationDetents([.large])
 					#if !targetEnvironment(macCatalyst)
 					.presentationDragIndicator(.visible)

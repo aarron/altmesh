@@ -217,7 +217,6 @@ struct SpatialMapWindow: View {
 				}
 			}
 		}
-		.trackScreen(.spatialMap)
 		#if DEBUG
 		.task { await showRouteForScreenshots() }
 		.task { await closeForTests() }
@@ -334,7 +333,7 @@ struct SpatialMapWindow: View {
 			if appState.cinemaOpen {
 				appState.cinemaScreenRequest = .coverageEstimate(nodeNum)
 			} else {
-				showInMainWindow("meshtastic:///map?coverage=1&nodenum=\(nodeNum)")
+				showInMainWindow("altmesh:///map?coverage=1&nodenum=\(nodeNum)")
 			}
 		case .show, .hide:
 			guard let file = model.coverageByNode[nodeNum] else { return }
@@ -412,7 +411,7 @@ struct SpatialMapWindow: View {
 		if appState.cinemaOpen {
 			appState.cinemaScreenRequest = .node(nodeNum)
 		} else {
-			showInMainWindow("meshtastic:///nodes?nodenum=\(nodeNum)")
+			showInMainWindow("altmesh:///nodes?nodenum=\(nodeNum)")
 		}
 	}
 

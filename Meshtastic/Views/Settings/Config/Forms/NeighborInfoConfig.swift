@@ -45,6 +45,6 @@ struct NeighborInfoConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveNeighborInfoModuleConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Neighbor Info Config")
+		.navigationTitle("Neighbors")
 	}
 }

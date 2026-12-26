@@ -93,7 +93,7 @@ private struct ContactShareView: View {
 					ContentUnavailableView(
 						"No Recent Radio",
 						systemImage: "antenna.radiowaves.left.and.right.slash",
-						description: Text("Open Meshtastic and connect once. You can share later while disconnected.")
+						description: Text("Open AltMesh and connect once. You can share later while disconnected.")
 					)
 					.padding(.top, 30)
 				}
@@ -188,7 +188,7 @@ private struct ChannelShareView: View {
 					ContentUnavailableView(
 						"No Recent Radio",
 						systemImage: "antenna.radiowaves.left.and.right.slash",
-						description: Text("Open Meshtastic and connect once. You can share later while disconnected.")
+						description: Text("Open AltMesh and connect once. You can share later while disconnected.")
 					)
 				}
 			}
@@ -288,7 +288,7 @@ private struct ReceivedShareView: View {
 				Button {
 					viewModel.openInApp(url)
 				} label: {
-					Label("Review in Meshtastic", systemImage: "square.and.arrow.down")
+					Label("Review in AltMesh", systemImage: "square.and.arrow.down")
 						.frame(maxWidth: .infinity)
 				}
 				.buttonStyle(.borderedProminent)

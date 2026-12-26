@@ -25,7 +25,7 @@ struct FirmwareUpdateNotifierTests {
 		#expect(notification?.content.contains("2.8.0") == true)
 		#expect(notification?.content.contains("Firmware Updates") == true)
 		#expect(notification?.target == "firmwareUpdates")
-		#expect(notification?.path == "meshtastic:///settings/firmwareUpdates")
+		#expect(notification?.path == "altmesh:///settings/firmwareUpdates")
 	}
 
 	@Test func notificationPayloadUsesFlasherCopyForHardwareWithoutAppOTA() {
@@ -146,7 +146,7 @@ struct FirmwareUpdateNotifierTests {
 
 		#expect(appOTANotice?.connectMessage.contains("is behind stable") == true)
 		#expect(flasherNotice?.connectMessage.contains("Meshtastic Flasher") == true)
-		#expect(appOTANotice?.actionPath == "meshtastic:///settings/firmwareUpdates")
+		#expect(appOTANotice?.actionPath == "altmesh:///settings/firmwareUpdates")
 		#expect(flasherNotice?.actionPath == "https://flasher.meshtastic.org")
 		#expect(appOTANotice?.accessibilityHint == "Opens Firmware Updates")
 		#expect(flasherNotice?.accessibilityHint == "Opens Meshtastic Flasher")

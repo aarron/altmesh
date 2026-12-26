@@ -99,7 +99,7 @@ struct PositionConfig: View {
 				]))
 			]),
 			.init(title: String(localized: "Advanced Device GPS", comment: "Settings section"),
-				  shownWhen: gpsOn, fields: [
+				  shownWhen: gpsOn, startsFolded: true, fields: [
 				.init(F.rxGpio, control: .gpioPin),
 				.init(F.txGpio, control: .gpioPin),
 				.init(F.gpsEnGpio, control: .gpioPin)
@@ -125,7 +125,7 @@ struct PositionConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.savePositionConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Position Config")
+		.navigationTitle("Location")
 	}
 }
 
@@ -150,8 +150,8 @@ private struct FixedPositionRow: View {
 			}
 			if let description = Self.metadata?.description {
 				Text(description)
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 		}
 		.onChange(of: config.fixedPosition) { was, now in

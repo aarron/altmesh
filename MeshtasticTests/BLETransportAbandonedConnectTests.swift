@@ -64,11 +64,13 @@ private final class RecordingCentralManager: CBCentralManager, @unchecked Sendab
 	enum Call: Equatable {
 		case connect(UUID)
 		case cancelConnection(UUID)
+		case scan
 	}
 
 	private(set) var calls: [Call] = []
 	private let peripheral: CBPeripheral
 	var connectSignal: Signal
+	var recordsScans = false
 
 	init(peripheral: CBPeripheral, connectSignal: Signal) {
 		self.peripheral = peripheral
@@ -82,7 +84,9 @@ private final class RecordingCentralManager: CBCentralManager, @unchecked Sendab
 
 	override func stopScan() {}
 
-	override func scanForPeripherals(withServices serviceUUIDs: [CBUUID]?, options: [String: Any]? = nil) {}
+	override func scanForPeripherals(withServices serviceUUIDs: [CBUUID]?, options: [String: Any]? = nil) {
+		if recordsScans { calls.append(.scan) }
+	}
 
 	override func retrievePeripherals(withIdentifiers identifiers: [UUID]) -> [CBPeripheral] {
 		identifiers.contains(peripheral.identifier) ? [peripheral] : []
@@ -180,6 +184,44 @@ struct BLETransportAbandonedConnectTests {
 		// The peripheral reports disconnected, so the restore ends here without connecting.
 		await releaseLookup.markReached()
 		await restore.value
+	}
+
+	/// Restores a radio iOS was still trying to reach, with the app open or in the background.
+	private func restorePendingConnect(appIsOpen: Bool) async throws -> [RecordingCentralManager.Call] {
+		let peripheral = TestPeripheral.shared
+		TestPeripheral.reportedState = .connecting
+		defer { TestPeripheral.reportedState = .disconnected }
+		let connectSignal = Signal()
+		let centralManager = RecordingCentralManager(peripheral: peripheral, connectSignal: connectSignal)
+		centralManager.recordsScans = true
+		let transport = BLETransport(
+			createCentralManagerImmediately: false,
+			centralManager: centralManager,
+			restoredConnectTimeout: .milliseconds(300),
+			restoredNodeNames: { _ in (nil, nil) }
+		)
+		await transport.handleWillRestoreState(dict: [CBCentralManagerRestoredStatePeripheralsKey: [peripheral]], central: centralManager)
+		let discovery = appIsOpen ? await transport.discoverDevices() : nil
+		await transport.handleCentralState(.poweredOn, central: centralManager)
+		await connectSignal.wait()
+		try await Task.sleep(for: .seconds(1))
+		let calls = centralManager.calls
+		withExtendedLifetime(discovery) {}
+		return calls
+	}
+
+	@Test func restoredConnectThatNeverAnswersMakesWayForOtherRadios() async throws {
+		let calls = try await restorePendingConnect(appIsOpen: true)
+		#expect(calls == [
+			.connect(TestPeripheral.testIdentifier),
+			.cancelConnection(TestPeripheral.testIdentifier),
+			.scan
+		])
+	}
+
+	@Test func restoredConnectKeepsWaitingInTheBackground() async throws {
+		let calls = try await restorePendingConnect(appIsOpen: false)
+		#expect(calls == [.connect(TestPeripheral.testIdentifier)])
 	}
 
 	@Test func anotherDidConnectKeepsTheActiveConnection() async throws {

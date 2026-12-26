@@ -49,7 +49,19 @@ enum MarketingCapture {
 
 	/// DEBUG-only event presentation fixture. Launch with
 	/// `--event-firmware-preview FAB` to inspect the real connected UI without a radio.
+	/// `--demo-connected` shows the seeded data as if its radio were connected, and stays open.
 	static func simulateEventFirmwareIfNeeded(_ accessoryManager: AccessoryManager) {
+		if CommandLine.arguments.contains("--demo-connected") {
+			simulateConnectedNode(accessoryManager)
+			accessoryManager.state = .subscribed
+			accessoryManager.allowDisconnect = true
+			accessoryManager.devices = [("Demo_38b2", -52), ("Demo_131a", -84)].map { name, rssi in
+				let id = UUID()
+				return Device(id: id, name: name, transportType: .ble, identifier: id.uuidString, rssi: rssi)
+			}
+			if CommandLine.arguments.contains("--demo-lost-settings") { simulateLostSettings(accessoryManager) }
+			return
+		}
 		guard let key = argValue("--event-firmware-preview"),
 			  let edition = FirmwareEditions(editionKey: key.uppercased()) else {
 			return
@@ -57,6 +69,27 @@ enum MarketingCapture {
 		simulateConnectedNode(accessoryManager)
 		accessoryManager.firmwareEdition = edition
 		accessoryManager.activeConnection?.device.firmwareVersion = previewFirmwareVersion(for: edition)
+	}
+
+	/// `--demo-lost-settings`: the demo radio as it would be after an update that reset it.
+	private static func simulateLostSettings(_ accessoryManager: AccessoryManager) {
+		guard let num = accessoryManager.activeDeviceNum,
+			  let node = getNodeInfo(id: num, context: accessoryManager.context) else { return }
+		var saved = node.exportDeviceProfile()
+		var channels = ChannelSet()
+		channels.loraConfig = saved.config.lora
+		channels.loraConfig.modemPreset = .mediumFast
+		channels.loraConfig.channelNum = 45
+		channels.settings = MissingRadioSettings.channels(in: saved)
+		var family = ChannelSettings()
+		family.name = "Family"
+		family.psk = Data(repeating: 7, count: 32)
+		channels.settings.append(family)
+		saved.config.lora = channels.loraConfig
+		saved.channelURL = (try? MeshtasticChannelURL.urlString(for: channels)) ?? ""
+		RadioSettingsKeeper.shared.keep(saved, nodeNum: num)
+		RadioSettingsKeeper.shared.expectUpdate(nodeNum: num)
+		RadioSettingsKeeper.shared.check(node.exportDeviceProfile(), nodeNum: num)
 	}
 
 	/// Entry point, called once from `ContentView.task`. No-op unless `--marketing-capture` is set.

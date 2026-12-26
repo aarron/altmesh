@@ -128,8 +128,8 @@ struct FirmwareOTASimulatorView: View {
 
 	private var simulatorInspectorSheet: some View {
 		SheetNavigationStack {
-			Form {
-				Section("State Control") {
+			AltForm {
+				Section(header: SectionTitle("State Control")) {
 					Picker("Status State", selection: $statusState) {
 						Text("Idle").tag(LocalOTAStatusCode.idle)
 						Text("Waiting").tag(LocalOTAStatusCode.waitingForConnection)
@@ -150,7 +150,7 @@ struct FirmwareOTASimulatorView: View {
 					Toggle("Simulate Failure Mid-way", isOn: $simulateFailure)
 				}
 
-				Section("Actions") {
+				Section(header: SectionTitle("Actions")) {
 					Button("Run Live Animation Cycle") {
 						showControlDrawer = false
 						startSimulatedUpdate()

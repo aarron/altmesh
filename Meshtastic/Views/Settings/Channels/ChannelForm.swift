@@ -32,8 +32,8 @@ struct ChannelForm: View {
 	}
 
 	var body: some View {
-		Form {
-			Section(header: Text("Channel Details")) {
+		AltForm {
+			Section(header: SectionTitle("Channel Details")) {
 					HStack {
 						Text("Name")
 						Spacer()
@@ -143,7 +143,7 @@ struct ChannelForm: View {
 					}
 				}
 
-				Section(header: Text("Position")) {
+				Section(header: SectionTitle("Position")) {
 					VStack(alignment: .leading) {
 						Toggle(isOn: $positionsEnabled) {
 							Label(channelRole == 1 ? "Positions Enabled" : "Allow Position Requests", systemImage: positionsEnabled ? "mappin" : "mappin.slash")
@@ -189,7 +189,7 @@ struct ChannelForm: View {
 						}
 					}
 				}
-				Section(header: Text("MQTT")) {
+				Section(header: SectionTitle("MQTT")) {
 					Toggle(isOn: $uplink) {
 						Label("MQTT Uplink Enabled", systemImage: "arrowshape.up")
 					}

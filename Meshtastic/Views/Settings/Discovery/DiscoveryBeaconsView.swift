@@ -30,7 +30,7 @@ struct DiscoveryBeaconsView: View {
 
 
 	var body: some View {
-		List {
+		AltList {
 			if passiveBeacons.isEmpty {
 				ContentUnavailableView(
 					"No Nearby Meshes",

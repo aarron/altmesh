@@ -52,7 +52,6 @@ jobs:
         delete-branch: true
         add-paths: |
           Meshtastic/Resources/event_firmware.json
-          Meshtastic/Resources/urls.json
           Meshtastic/Resources/mqtt_roots.json
           Meshtastic/Resources/maintenance_uf2.json
 

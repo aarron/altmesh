@@ -435,8 +435,6 @@ actor DocTranslationService {
 		}
 
 		let totalPages = orderedPages.count
-		let uploadTotal = totalPages + 3 // pages + nav-labels.json + search-index.json + manifest.json
-		let participateInDistributedTranslations = UserDefaults.standard.object(forKey: "participateInDistributedTranslations") as? Bool ?? true
 
 		updateProgress(.translating(completed: 0, total: totalPages, description: orderedPages.first?.title ?? "Starting"))
 
@@ -523,31 +521,6 @@ actor DocTranslationService {
 			await DocBundle.shared.importSearchIndex(searchEntries, for: languageCode)
 			await TranslationCache.shared.storeRenderedIndex(searchEntries, languageCode: languageCode)
 			Logger.docs.info("DocTranslationService: Generated search index for \(languageCode, privacy: .public) — \(searchEntries.count, privacy: .public) entries")
-		}
-
-		// Auto-upload translations after all pages are cached
-		if !Task.isCancelled, participateInDistributedTranslations {
-			updateProgress(.translating(completed: 0, total: uploadTotal, description: "Uploading"))
-			let result = await DocsTranslationUploader.shared.uploadIfNeeded(
-				languageCode: languageCode,
-				pages: allPages,
-				onProgress: { [self] fileName, completed, total in
-					await self.updateProgress(.translating(completed: completed, total: total, description: "Uploading \(fileName)"))
-				}
-			)
-			switch result {
-			case .uploaded(let count):
-				updateProgress(.translating(completed: uploadTotal, total: uploadTotal, description: "Uploaded \(count) files"))
-			case .alreadyExists:
-				updateProgress(.translating(completed: uploadTotal, total: uploadTotal, description: "Already shared"))
-			case .noToken:
-				updateProgress(.translating(completed: uploadTotal, total: uploadTotal, description: "No upload token"))
-			}
-			let stepStart = ContinuousClock.now
-			let elapsed = ContinuousClock.now - stepStart
-			if elapsed < minStepDuration {
-				try? await Task.sleep(for: minStepDuration - elapsed)
-			}
 		}
 
 		NotificationCenter.default.post(name: Self.navLabelsDidFinishNotification, object: nil)

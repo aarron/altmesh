@@ -36,14 +36,14 @@ struct AppData: View {
 
 		VStack {
 
-			Section(header: Text("Phone GPS")) {
+			Section(header: SectionTitle("Phone GPS")) {
 				GPSStatus()
 			}
 			Divider()
 
 			// Map Data Section
-			Section(header: Text("Map Data")) {
-				NavigationLink(destination: MapDataFiles().trackScreen(.mapDataFiles)) {
+			Section(header: SectionTitle("Map Data")) {
+				NavigationLink(destination: MapDataFiles()) {
 					HStack {
 						Image(systemName: "map")
 							.symbolRenderingMode(.hierarchical)
@@ -72,9 +72,9 @@ struct AppData: View {
 			Divider()
 		}
 
-		List {
+		AltList {
 			if !activeDatabaseFiles.isEmpty {
-				Section(header: Text("Active Database")) {
+				Section(header: SectionTitle("Active Database")) {
 					databaseSizeRow(title: "Store", fileName: "Meshtastic.store")
 					databaseSizeRow(title: "WAL", fileName: "Meshtastic.store-wal")
 					databaseSizeRow(title: "SHM", fileName: "Meshtastic.store-shm")
@@ -83,7 +83,7 @@ struct AppData: View {
 			}
 
 			if !nonDatabaseApplicationSupportFiles.isEmpty {
-				Section(header: Text("Application Support")) {
+				Section(header: SectionTitle("Application Support")) {
 					ForEach(nonDatabaseApplicationSupportFiles, id: \.self) { file in
 						fileRow(file)
 					}
@@ -91,7 +91,7 @@ struct AppData: View {
 			}
 
 			if !documentsFiles.isEmpty {
-				Section(header: Text("Documents")) {
+				Section(header: SectionTitle("Documents")) {
 					ForEach(documentsFiles, id: \.self) { file in
 						fileRow(file)
 					}

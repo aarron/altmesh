@@ -109,7 +109,6 @@ enum PerformanceSeedData {
 	static func prepareDefaults(for configuration: PerformanceSeedConfiguration) {
 		UserDefaults.firstLaunch = false
 		UserDefaults.showDeviceOnboarding = false
-		UserDefaults.usageDataAndCrashReporting = false
 		UserDefaults.autoconnectOnDiscovery = false
 		UserDefaults.standard.set(
 			configuration.compactNodeList ? NodeListDensity.compact.rawValue : NodeListDensity.standard.rawValue,

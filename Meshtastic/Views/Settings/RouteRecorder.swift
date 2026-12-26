@@ -153,7 +153,7 @@ struct RouteRecorder: View {
 							}
 							Divider()
 							VStack(alignment: .leading) {
-								List {
+								AltList {
 									GPSStatus(largeFont: .body, smallFont: .callout)
 								}
 								.listStyle(.plain)
@@ -274,7 +274,6 @@ struct RouteRecorder: View {
 					.navigationBarTitleDisplayMode(.inline)
 					.sheetCloseButton { isShowingDetails = false }
 				}
-				.trackScreen(.routeRecordingDetails)
 				.presentationDetents([.fraction(0.45), .fraction(0.65)])
 				.presentationDragIndicator(.hidden)
 				.interactiveDismissDisabled(false)

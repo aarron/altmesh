@@ -16,7 +16,7 @@ struct ESP32BLEOTASheet: View {
 	@Environment(\.modelContext) var context
 	@Environment(\.firmwareUpdateRadio) private var radio
 	@StateObject var ota = ESP32BLEOTAViewModel()
-	/// The update being reported to Datadog; a retry starts a new one.
+	/// The update being logged; a retry starts a new one.
 	@State private var attempt: FirmwareFlashAttempt?
 	
 	@State var rebootSuccessful = false

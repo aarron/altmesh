@@ -56,7 +56,7 @@ struct EventFirmwareInfoView: View {
 				if useEventTheme {
 					EventFirmwarePaletteRule(colors: info.paletteColors, height: 6)
 				}
-				List {
+				AltList {
 					eventEndedSection
 					if let welcome = info.welcomeMessage, !welcome.isEmpty {
 						Section {
@@ -237,7 +237,7 @@ struct EventFirmwareInfoView: View {
 	@ViewBuilder
 	private var linksSection: some View {
 		if !info.links.isEmpty {
-			Section("Links") {
+			Section(header: SectionTitle("Links")) {
 				ForEach(info.links) { link in
 					if let url = EventFirmwareURLPolicy.httpsURL(from: link.url) {
 						Link(destination: url) {

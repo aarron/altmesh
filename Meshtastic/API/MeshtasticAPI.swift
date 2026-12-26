@@ -202,7 +202,7 @@ class MeshtasticAPI: ObservableObject, @unchecked Sendable {
 	static let eventFirmwareURLEndpoint = URL(string: "https://api.meshtastic.org/resource/eventFirmware")!
 	static let maintenanceUf2URLEndpoint = URL(string: "https://api.meshtastic.org/resource/maintenanceUf2")!
 
-	/// How long a completed device image + msh.to link pass stays fresh before another network pass
+	/// How long a completed device image pass stays fresh before another network pass
 	/// is allowed. `processImage` revalidates every image, so running the pass on every reconnect is
 	/// wasteful when nothing changed. `clearDatabase` invalidates the throttle (see
 	/// `DeviceImageLinkThrottle`), so restore-after-clear ignores this window.
@@ -447,7 +447,7 @@ deviceEntity.architecture = device.architecture
 			try context.save()
 		}
 
-		// PHASE 3: Images and msh.to links. This is the single image/link pass, driven by the
+		// PHASE 3: Images. This is the single image/link pass, driven by the
 		// live device list so hardware present only in the API still gets its images. It runs
 		// here, after the metadata upsert, so the device rows the images attach to already exist.
 		Self.setLastETag(eTag, for: Self.deviceCatalogETagKey)
@@ -456,108 +456,6 @@ deviceEntity.architecture = device.architecture
 		await refreshDeviceImagesAndLinks(apiDevices: decodedDevices)
 	}
 
-	// MARK: - Device Links Import
-
-	/// Import the msh.to URL catalog into `DeviceLinkEntity` records.
-	private func importDeviceLinks() async {
-		guard let container else { return }
-		guard let decoded = await loadMshToUrls() else {
-			Logger.services.warning("Unable to load msh.to urls (API and bundled fallback both failed)")
-			return
-		}
-		guard !Task.isCancelled else { return }
-
-		await MainActor.run {
-			guard !Task.isCancelled else { return }
-			let context = container.mainContext
-			var importedCount = 0
-			let importedShortCodes = Set(decoded.routes.map { $0.shortCode })
-
-			for route in decoded.routes {
-				let code = route.shortCode
-				let isVendor = route.type == .vendor
-				let isMarketplace = route.type == .marketplace
-
-				// Marketplace shipping regions: the marketplace key appears as a prefix or
-				// suffix of the short code (e.g. "rokland-…" or "…-aliexpress").
-				// Non-marketplace links keep an empty `regions` (see DeviceLinkEntity).
-				var regions: [String] = []
-				if isMarketplace {
-					regions = decoded.marketplaces.first(where: { entry in
-						let key = entry.key
-						return code == key
-							|| code.hasPrefix("\(key)-") || code.hasPrefix("\(key)_")
-							|| code.hasSuffix("-\(key)") || code.hasSuffix("_\(key)")
-					})?.value.regions ?? []
-				}
-
-				let redirectUrl = "https://msh.to/\(code)"
-
-				var descriptor = FetchDescriptor<DeviceLinkEntity>(
-					predicate: #Predicate { $0.shortCode == code }
-				)
-				descriptor.fetchLimit = 1
-
-				if let existing = try? context.fetch(descriptor).first {
-					existing.originalUrl = redirectUrl
-					existing.linkDescription = route.description
-					existing.isVendor = isVendor
-					existing.isMarketplace = isMarketplace
-					existing.targets = route.targets
-					existing.regions = regions
-				} else {
-					context.insert(DeviceLinkEntity(
-						shortCode: code,
-						originalUrl: redirectUrl,
-						linkDescription: route.description,
-						isVendor: isVendor,
-						isMarketplace: isMarketplace,
-						targets: route.targets,
-						regions: regions
-					))
-				}
-				importedCount += 1
-			}
-
-			// Delete orphaned links no longer present in the catalog
-			let allLinksDescriptor = FetchDescriptor<DeviceLinkEntity>()
-			if let allLinks = try? context.fetch(allLinksDescriptor) {
-				for link in allLinks where !importedShortCodes.contains(link.shortCode) {
-					context.delete(link)
-				}
-			}
-
-			Logger.services.info("Device links import: \(importedCount, privacy: .public) short codes imported")
-			try? context.save()
-		}
-	}
-
-	/// Load the msh.to URL catalog from the API, falling back to the bundled `urls.json`
-	/// when the network is unavailable (e.g. first launch offline, or a connect with no
-	/// internet). Both share the new `{ Routes, Marketplaces }` shape.
-	private func loadMshToUrls() async -> MshToUrlsFile? {
-		if let url = URL(string: "https://msh.to/api/urls") {
-			var request = URLRequest(url: url)
-			request.cachePolicy = .reloadRevalidatingCacheData
-			if let (data, response) = try? await urlSession.data(for: request),
-			   let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-			   let decoded = try? JSONDecoder().decode(MshToUrlsFile.self, from: data) {
-				Logger.services.info("Loaded msh.to urls from API (\(decoded.routes.count, privacy: .public) routes)")
-				return decoded
-			}
-			Logger.services.warning("msh.to API fetch failed; falling back to bundled urls.json")
-		}
-		guard !Task.isCancelled else { return nil }
-
-		guard let bundledURL = Bundle.main.url(forResource: "urls", withExtension: "json"),
-			  let data = try? Data(contentsOf: bundledURL),
-			  let decoded = try? JSONDecoder().decode(MshToUrlsFile.self, from: data) else {
-			return nil
-		}
-		Logger.services.info("Loaded msh.to urls from bundled urls.json (\(decoded.routes.count, privacy: .public) routes)")
-		return decoded
-	}
-	
 	/// Store the current nightly and drop yesterday's row: only one nightly exists at a
 	/// time, because the host overwrites it with each build.
 	@MainActor
@@ -782,7 +680,7 @@ extension MeshtasticAPI {
 	///
 	/// Local only — decode plus a SwiftData upsert, no network. That is what makes it safe to
 	/// await from latency-sensitive paths such as BLE connect Step 3, which has a 30s budget and
-	/// restarts the whole connect when it is exceeded. Device images and the msh.to link catalog
+	/// restarts the whole connect when it is exceeded. Device images
 	/// are network-backed and live in `refreshDeviceImagesAndLinks()`; keep them out of here.
 	func refreshBundledDevicesData() async throws {
 		guard let container else { return }
@@ -835,11 +733,11 @@ extension MeshtasticAPI {
 		}
 	}
 
-	/// Refresh the device catalog, images and msh.to links, preferring the live API.
+	/// Refresh the device catalog, images, preferring the live API.
 	///
 	/// The API refresh owns the image/link pass and drives it from the live device list; only when
 	/// it fails do we fall back to a bundle-only pass, whose `processImage()` resolves images from
-	/// the app bundle and whose `importDeviceLinks()` falls back to the bundled `urls.json`.
+	/// the app bundle.
 	///
 	/// This is the shape all three network-pass callers need — launch, the Reset Database action,
 	/// and BLE connect Step 3b — so it lives here rather than being restated at each call site.
@@ -862,7 +760,7 @@ extension MeshtasticAPI {
 		}
 	}
 
-	/// Refresh device images and the msh.to link catalog from the bundled catalog alone.
+	/// Refresh device images from the bundled catalog alone.
 	///
 	/// This is the offline path: `processImage` falls back to the app bundle, so it is what puts
 	/// device images on screen with no connectivity. When the live API is reachable,
@@ -953,7 +851,7 @@ extension MeshtasticAPI {
 				}
 			}
 		}
-		// If the connection tore down mid-pass, skip the orphan cleanup, link import and throttle
+		// If the connection tore down mid-pass, skip the orphan cleanup and throttle
 		// completion. Leaving the throttle un-armed makes the next connect run a real restore rather
 		// than skipping a catalog that never finished downloading.
 		guard !Task.isCancelled else {
@@ -966,8 +864,6 @@ extension MeshtasticAPI {
 			Self.deleteOrphanedImages(context: context)
 			try? context.save()
 		}
-		await importDeviceLinks()
-		guard !Task.isCancelled else { return }
 		// Mark the pass complete so the next reconnect within the window skips the network. Recorded
 		// even when the pass reached no network: processImage falls back to the app bundle, so it
 		// still restored artwork/links locally — the window only bounds how often we re-check for

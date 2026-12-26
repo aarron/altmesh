@@ -22,7 +22,7 @@ import OSLog
 enum WidgetSnapshotStore {
 	/// From the `MeshtasticAppGroup` Info.plist key, set by Config/Signing.xcconfig so a local
 	/// signing override can change it.
-	static let appGroupID = Bundle.main.object(forInfoDictionaryKey: "MeshtasticAppGroup") as? String ?? "group.gvh.MeshtasticClient"
+	static let appGroupID = Bundle.main.object(forInfoDictionaryKey: "MeshtasticAppGroup") as? String ?? "group.com.aarronwalter.altmesh"
 	static let snapshotFilename = "widget-snapshot.json"
 
 	private static let logger = Logger(

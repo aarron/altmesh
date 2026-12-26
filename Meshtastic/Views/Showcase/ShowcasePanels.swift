@@ -137,19 +137,10 @@ struct ShowcaseNodeCard: View {
 	}
 }
 
-/// The card for a model on a display table: what it is, who makes it, and where to buy one. The model is
+/// The card for a model on a display table: what it is and who makes it. The model is
 /// an example of the device, not a node on the mesh.
 struct ShowcaseModelCard: View {
-	struct Link: Identifiable, Equatable {
-		let id: String
-		let title: String
-		/// The maker's own store rather than a reseller.
-		let isVendor: Bool
-		let url: URL
-	}
-
 	let item: ShowcaseItem
-	let links: [Link]
 	let onClose: () -> Void
 
 	var body: some View {
@@ -176,23 +167,6 @@ struct ShowcaseModelCard: View {
 			}
 			Label(String(localized: "Pinch and hold to pick it up. It's real size.", comment: "Showcase model card: how to hold the model"), systemImage: "hand.pinch")
 				.font(.caption)
-			if !links.isEmpty {
-				VStack(alignment: .leading, spacing: 6) {
-					Text("Where to buy", comment: "Showcase model card: heading for the purchase links")
-						.font(.caption.weight(.semibold))
-					ForEach(links) { link in
-						SwiftUI.Link(destination: link.url) {
-							Label(link.title, systemImage: link.isVendor ? "checkmark.seal" : "cart")
-								.frame(maxWidth: .infinity, alignment: .leading)
-						}
-						.font(.caption)
-						.buttonStyle(.bordered)
-					}
-					Text("Product links may be affiliate links — purchases may earn Meshtastic a commission.", comment: "Affiliate disclosure shown above msh.to product links")
-						.font(.caption2)
-						.foregroundStyle(.secondary)
-				}
-			}
 			Text("3D model © Meshtastic LLC. The product and its name, logos and marks belong to \(item.vendor.name).", comment: "Showcase model card: who owns the model and who owns the product; the argument is the maker")
 				.font(.caption2)
 				.foregroundStyle(.tertiary)

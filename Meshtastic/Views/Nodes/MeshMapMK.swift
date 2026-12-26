@@ -96,7 +96,7 @@ struct MeshMapMK: View {
 	@State private var routeOverlays: [ClusterMapOverlay] = []
 	@State private var routeDecorations: [ClusterMapDecoration] = []
 	/// A single trace route drawn on the map (forward solid + return dashed polyline + endpoint
-	/// markers), set when arriving via a `meshtastic:///map?tracerouteId=` deep link.
+	/// markers), set when arriving via a `altmesh:///map?tracerouteId=` deep link.
 	@State private var selectedTraceRoute: TraceRouteEntity?
 	@State private var tracerouteOverlays: [ClusterMapOverlay] = []
 	@State private var tracerouteDecorations: [ClusterMapDecoration] = []
@@ -387,7 +387,7 @@ struct MeshMapMK: View {
 			) { item in
 				switch item {
 				case let .node(snapshot):
-					MeshMapMKNodePin(nodeNum: snapshot.nodeNum, shortName: snapshot.shortName, isOnline: snapshot.isOnline, calculatedDelay: snapshot.calculatedDelay, dense: isDense)
+					MeshMapMKNodePin(shortName: snapshot.shortName, isOnline: snapshot.isOnline, dense: isDense)
 						.equatable()
 				case let .waypoint(waypoint):
 					// Distinct waypoint glyph when not clustered (matches the map legend's orange circle).
@@ -507,7 +507,6 @@ struct MeshMapMK: View {
 					if let node = getNodeInfo(id: selection.id, context: context) {
 						SheetNavigationStack {
 							NodeDetail(node: node, nodeNum: selection.id, showMapLink: false)
-								.trackScreen(.nodeDetail)
 								.sheetCloseButton()
 						}
 						.presentationDetents([.large])
@@ -549,7 +548,6 @@ struct MeshMapMK: View {
 							}
 						}
 					}
-					.trackScreen(.mapItemPicker)
 					.presentationDetents([.medium, .large])
 					#if !targetEnvironment(macCatalyst)
 					.presentationDragIndicator(.visible)
@@ -558,7 +556,6 @@ struct MeshMapMK: View {
 				.hostedSheet(item: $selectedWaypoint) { selection in
 					WaypointForm(waypoint: selection)
 						.environmentObject(accessoryManager)
-						.trackScreen(.waypoint)
 						.presentationDetents([.large]) // full screen
 						#if !targetEnvironment(macCatalyst)
 						.presentationDragIndicator(.visible)
@@ -567,7 +564,6 @@ struct MeshMapMK: View {
 				.hostedSheet(item: $editingWaypoint) { selection in
 					WaypointForm(waypoint: selection, editMode: true)
 						.environmentObject(accessoryManager)
-						.trackScreen(.waypoint)
 						.presentationDetents([.large])
 						#if !targetEnvironment(macCatalyst)
 						.presentationDragIndicator(.visible)
@@ -606,7 +602,6 @@ struct MeshMapMK: View {
 				}
 				.hostedSheet(isPresented: $showLegend) {
 					MapLegend(isMeshMap: true)
-						.trackScreen(.mapLegend)
 						.presentationDetents([.large])
 						.presentationContentInteraction(.scrolls)
 						#if !targetEnvironment(macCatalyst)
@@ -616,7 +611,6 @@ struct MeshMapMK: View {
 				}
 				.hostedSheet(item: $coverageSeed) { seed in
 					CoverageEstimateForm(seed: seed, runner: coverageRunner)
-						.trackScreen(.coverageEstimate)
 						.presentationDetents([.large])
 						#if !targetEnvironment(macCatalyst)
 						.presentationDragIndicator(.visible)
@@ -849,8 +843,10 @@ struct MeshMapMK: View {
 			mapWithSheets
 			}
 			.toolbar {
-				ToolbarItem(placement: .topBarLeading) {
-					MeshtasticLogo()
+				if showOpenWindowButton {
+					ToolbarItem(placement: .principal) {
+						NodesViewSwitch()
+					}
 				}
 				// The window button and the indicator are separate items, so each gets its own
 				// glass. In one item they shared a single circle on the open iPhone Duo, too
@@ -1611,7 +1607,7 @@ struct MeshMapMK: View {
 			routeDecorations = decorations
 		}
 
-	/// Resolve the trace route requested via `router.mapState` (a `meshtastic:///map?tracerouteId=`
+	/// Resolve the trace route requested via `router.mapState` (a `altmesh:///map?tracerouteId=`
 	/// deep link), draw it, and frame the camera around it. Clears any drawn route when the map
 	/// state moves elsewhere.
 	private func applyTraceRouteSelection() {
@@ -2267,30 +2263,21 @@ private extension PositionEntity {
 
 // MARK: - Node pin (full pin, or a lightweight dot in dense mode)
 
-/// Node annotation content. Renders the full animated pin normally, or a small colored dot when the
+/// Node annotation content. Shows the node's tag normally, or a small dot when the
 /// map is crowded (parity with the old map's densePositionAnnotations) to keep many pins cheap.
 private struct MeshMapMKNodePin: View, Equatable {
-	let nodeNum: Int64
 	let shortName: String?
 	let isOnline: Bool
-	let calculatedDelay: Double
 	let dense: Bool
 
 	var body: some View {
 		if dense {
 			Circle()
-				.fill(Color(UIColor(hex: UInt32(nodeNum))).opacity(isOnline ? 0.9 : 0.6))
-				.overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 1))
+				.fill(isOnline ? AltColor.live : AltColor.textSecondary)
+				.overlay(Circle().stroke(AltColor.surface, lineWidth: 1))
 				.frame(width: isOnline ? 10 : 8, height: isOnline ? 10 : 8)
 		} else {
-			AnimatedNodePin(
-				nodeColor: UIColor(hex: UInt32(nodeNum)),
-				shortName: shortName,
-				hasDetectionSensorMetrics: false,
-				isOnline: isOnline,
-				calculatedDelay: calculatedDelay,
-				showsPulse: true
-			)
+			MapTagView(text: shortName ?? "?", isOnline: isOnline)
 		}
 	}
 }

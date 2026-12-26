@@ -23,7 +23,7 @@ struct HostMetricsLog: View {
 	}
 
 	var body: some View {
-		List {
+		AltList {
 			if readings.isEmpty {
 				ContentUnavailableView(
 					"No Host Metrics",

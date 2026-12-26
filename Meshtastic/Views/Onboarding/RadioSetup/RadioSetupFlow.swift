@@ -90,7 +90,6 @@ struct RadioSetupPages: View {
 			RadioSetupIntroPage(model: model, onNotNow: onFinished)
 				.padding(.top, 44)
 				.toolbar(.hidden, for: .navigationBar)
-				.trackScreen(RadioSetupStep.intro.screenName)
 				.navigationDestination(for: RadioSetupStep.self) { step in
 					Group {
 						switch step {
@@ -109,7 +108,6 @@ struct RadioSetupPages: View {
 						}
 					}
 					.navigationBarTitleDisplayMode(.inline)
-					.trackScreen(step.screenName)
 				}
 		}
 	}

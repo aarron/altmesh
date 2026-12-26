@@ -26,6 +26,12 @@ struct ChannelMessageRow: View {
 		Int64(preferredPeripheralNum) == message.fromUser?.num
 	}
 
+	/// Whether this is the sender's first message after someone else's, or after a break.
+	private var startsRun: Bool {
+		guard let previousMessage, previousMessage.modelContext != nil, !previousMessage.isDeleted else { return true }
+		return previousMessage.fromUser?.num != message.fromUser?.num || message.displayTimestamp(aboveMessage: previousMessage)
+	}
+
 	/// A single, natural-language description of the message bubble so VoiceOver reads one element
 	/// (sender + text + timestamp + security state) instead of separate fragments. Delivery/read
 	/// status stays its own labeled element (MessageDeliveryStatusLabel) directly after.
@@ -96,10 +102,10 @@ struct ChannelMessageRow: View {
 			// Timestamp Header
 			if message.displayTimestamp(aboveMessage: previousMessage) {
 				Text(message.timestamp.formatted(date: .abbreviated, time: .shortened))
-					.font(.caption)
-					.foregroundColor(.gray)
+					.font(.alt(.caption))
+					.foregroundStyle(AltColor.textSecondary)
 					.frame(maxWidth: .infinity, alignment: .center)
-					.padding(.vertical, 5)
+					.padding(.vertical, 8)
 			}
 			
 			// Reply Message Block
@@ -128,7 +134,7 @@ struct ChannelMessageRow: View {
 					} label: {
 						Text(replyMessage?.displayedPayload ?? "EMPTY MESSAGE").foregroundColor(.accentColor).font(.caption2)
 							.padding(10)
-							.overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.blue, lineWidth: 0.5))
+							.overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AltColor.line))
 						Image(systemName: "arrowshape.turn.up.left.fill")
 							.symbolRenderingMode(.hierarchical).imageScale(.large)
 							.foregroundColor(.accentColor).padding(.trailing)
@@ -138,28 +144,33 @@ struct ChannelMessageRow: View {
 				}
 			}
 			// Main Message Row Content
-			HStack(alignment: .bottom) {
+			HStack(alignment: .top, spacing: 10) {
 				if isCurrentUser { Spacer(minLength: 50) }
-				// Node Detail Tap
+				// Who sent it, once for each run of messages. Opens their node.
 				if !isCurrentUser {
-					NavigationLink(value: Int64(message.fromUser?.num ?? 0)) {
-						CircleText(text: message.fromUser?.shortName ?? "?", color: Color(UIColor(hex: UInt32(message.fromUser?.num ?? 0))), circleSize: 50)
+					if startsRun {
+						NavigationLink(value: Int64(message.fromUser?.num ?? 0)) {
+							TagView(text: message.fromUser?.shortName ?? "?")
+						}
+						.buttonStyle(.plain)
+						.accessibilityLabel(message.fromUser?.displayLongName ?? "Unknown".localized)
+						.accessibilityHint(String(localized: "Opens this node", comment: "VoiceOver hint on a message sender's tag"))
+					} else {
+						TagView(text: "").hidden()
 					}
-					.buttonStyle(.plain)
-					.padding(.all, 5).offset(y: -7)
 				}
-				
+
 				VStack(alignment: isCurrentUser ? .trailing : .leading) {
 					let deliveryStatus = isCurrentUser ? message.deliveryStatus(isDirectMessage: false) : nil
 					let isDetectionSensorMessage = message.isDetectionSensorMessage(destination: .channel(channel))
 					
-					// Sender Name Header
-					if !isCurrentUser && message.fromUser != nil {
-						Text("\(message.fromUser?.displayLongName ?? "Unknown".localized ) (\(message.fromUser?.userId ?? "?"))")
-							.font(.caption).foregroundColor(.gray).offset(y: 8)
+					if !isCurrentUser, startsRun, let sender = message.fromUser {
+						Text(sender.displayLongName.addingVariationSelectors)
+							.font(.alt(.caption))
+							.foregroundStyle(AltColor.textSecondary)
 							.accessibilityHidden(true) // Folded into the message bubble's combined label
 					}
-					
+
 					// Message Bubble
 					HStack {
 						MessageText(
@@ -194,7 +205,7 @@ struct ChannelMessageRow: View {
 						}
 					}
 				}
-				.padding(.bottom)
+				.padding(.bottom, 8)
 				
 				if !isCurrentUser { Spacer(minLength: 50) }
 			}

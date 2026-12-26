@@ -156,7 +156,7 @@ struct MQTTConfig: View {
 				Text("For all Mqtt functionality other than the map report you must also set uplink and downlink for each channel you want to bridge over Mqtt.")
 					.font(.callout)
 			})
-		.navigationTitle("MQTT Config")
+		.navigationTitle("MQTT")
 	}
 }
 
@@ -177,8 +177,8 @@ private struct MQTTProxyRows: View {
 			}
 			if let description = Self.metadata?.description {
 				Text(description)
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 		}
 		if config.enabled, config.proxyToClientEnabled, node?.mqttConfig?.proxyToClientEnabled == true {
@@ -213,15 +213,15 @@ private struct MapReportConsent: View {
 	var body: some View {
 		Text("Consent to Share Unencrypted Node Data via MQTT")
 		Text("By enabling this feature, you acknowledge and expressly consent to the transmission of your device’s real-time geographic location over the MQTT protocol without encryption. This location data may be used for purposes such as live map reporting, device tracking, and related telemetry functions.")
-			.foregroundColor(.gray)
+			.foregroundStyle(AltColor.textSecondary)
 			.font(.caption)
 		Text("Please be advised that because the map report is not encrypted, your data may be stored and displayed permanently by third parties. Meshtastic does not assume responsibility for any such storage, display or disclosure of this data.")
-			.foregroundColor(.gray)
+			.foregroundStyle(AltColor.textSecondary)
 			.font(.caption)
 		Toggle(isOn: Binding(get: { consented }, set: { consented = $0; UserDefaults.mapReportingOptIn = $0 })) {
 			Label(Self.metadata?.description ?? "I have read and understand the above. I voluntarily consent to the unencrypted transmission of my node data via MQTT.", systemImage: "hand.raised")
-				.foregroundColor(.gray)
-				.font(.callout)
+				.foregroundStyle(AltColor.textSecondary)
+				.font(.footnote)
 		}
 	}
 }
@@ -236,8 +236,8 @@ private struct MapReportPrecision: View {
 		VStack(alignment: .leading) {
 			Label("Approximate Location", systemImage: "location.slash.circle.fill")
 			Text("To comply with privacy laws like CCPA and GDPR, we avoid sharing exact location data. Instead, we use anonymized or approximate (imprecise) location information to protect your privacy.")
-				.foregroundColor(.gray)
-				.font(.callout)
+				.foregroundStyle(AltColor.textSecondary)
+				.font(.footnote)
 			Slider(value: Binding(get: { Double(precision) }, set: { precision = UInt32($0) }), in: 12...15, step: 1) {
 			} minimumValueLabel: {
 				Image(systemName: "plus")
@@ -249,8 +249,8 @@ private struct MapReportPrecision: View {
 			.accessibilityLabel(String(localized: "Approximate location precision", comment: "VoiceOver label for the approximate location precision slider"))
 			.accessibilityValue(description)
 			Text(description)
-				.foregroundColor(.gray)
-				.font(.callout)
+				.foregroundStyle(AltColor.textSecondary)
+				.font(.footnote)
 		}
 	}
 }
@@ -288,7 +288,7 @@ private struct RootTopicField: View {
 		HStack {
 			Label(Self.metadata?.label ?? "Root Topic", systemImage: "tree")
 			TextField(Self.metadata?.label ?? "Root Topic", text: $config.root)
-				.foregroundColor(.gray)
+				.foregroundStyle(AltColor.textSecondary)
 				.keyboardType(.asciiCapable)
 				.autocorrectionDisabled()
 				.textInputAutocapitalization(.never)
@@ -300,8 +300,8 @@ private struct RootTopicField: View {
 		}
 		.listRowSeparator(.hidden)
 		Text("The root topic to use for MQTT.")
-			.foregroundColor(.gray)
-			.font(.callout)
+			.foregroundStyle(AltColor.textSecondary)
+			.font(.footnote)
 		if !config.root.isEmpty, let problem = MqttRootTopic.problem(in: config.root) {
 			Label(problem.message, systemImage: "exclamationmark.triangle")
 				.font(.caption)
@@ -325,7 +325,7 @@ private struct RootTopicField: View {
 				#endif
 		}
 		Text("See which root topics are active on your broker near you, and pick one.")
-			.foregroundColor(.gray)
-			.font(.callout)
+			.foregroundStyle(AltColor.textSecondary)
+			.font(.footnote)
 	}
 }

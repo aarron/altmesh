@@ -102,8 +102,8 @@ struct MeshNodeTrackerWidget: Widget {
 				.containerBackground(Color(UIColor.systemBackground), for: .widget)
 				// A node that's gone has no detail to open; the list does.
 				.widgetURL(entry.isMissing
-					? URL(string: "meshtastic:///nodes")
-					: entry.configured?.nodeNum.flatMap { URL(string: "meshtastic:///nodes?nodenum=\($0)") })
+					? URL(string: "altmesh:///nodes")
+					: entry.configured?.nodeNum.flatMap { URL(string: "altmesh:///nodes?nodenum=\($0)") })
 		}
 		.configurationDisplayName("Node Tracker")
 		.description("Battery, signal and last heard for a node you pick.")

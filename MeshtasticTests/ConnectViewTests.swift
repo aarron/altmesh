@@ -375,21 +375,6 @@ struct ConnectViewCreationTests {
 		ModelContext(sharedModelContainer)
 	}
 
-	// MARK: Constructibility smoke tests
-
-	@Test func constructsWithoutNode() async {
-		let view = Connect(router: Router())
-		#expect(view.node == nil)
-	}
-
-	@Test func threadsProvidedNodeThrough() async {
-		let node = NodeInfoEntity()
-		node.num = 42
-
-		let view = Connect(router: Router(), node: node)
-		#expect(view.node?.num == 42)
-	}
-
 	// MARK: shutdownTarget(for:expectedNum:) — resolution + faulted-node + drift guards
 
 	@Test func shutdownTarget_nilNode_returnsNil() {
@@ -516,7 +501,6 @@ struct ConnectedDeviceTests {
 		#expect(view.deviceConnected == true)
 		#expect(view.name == "TEST")
 		#expect(view.mqttProxyConnected == false)
-		#expect(view.showActivityLights == true)
 	}
 
 	@Test func disconnectedState() {
@@ -544,11 +528,9 @@ struct ConnectedDeviceTests {
 		let view = ConnectedDevice(
 			deviceConnected: true,
 			name: "PHON",
-			phoneOnly: true,
-			showActivityLights: false
+			phoneOnly: true
 		)
 		#expect(view.phoneOnly == true)
-		#expect(view.showActivityLights == false)
 	}
 }
 

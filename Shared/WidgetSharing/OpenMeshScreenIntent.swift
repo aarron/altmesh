@@ -31,9 +31,9 @@ enum MeshScreen: String, AppEnum {
 	/// The app's deep link for the screen.
 	var url: URL {
 		switch self {
-		case .messages: URL(string: "meshtastic:///messages")!
-		case .connect: URL(string: "meshtastic:///connect")!
-		case .map: URL(string: "meshtastic:///map")!
+		case .messages: URL(string: "altmesh:///messages")!
+		case .connect: URL(string: "altmesh:///connect")!
+		case .map: URL(string: "altmesh:///map")!
 		}
 	}
 }

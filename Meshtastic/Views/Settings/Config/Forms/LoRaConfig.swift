@@ -105,7 +105,7 @@ struct LoRaConfig: View {
 				.init(F.modemPreset, shownWhen: .isTrue(F.usePreset),
 					  control: .custom { config in AnyView(ModemPresetRow(config: config, node: node)) })
 			]),
-			.init(title: String(localized: "Advanced", comment: "Settings section"), fields: [
+			.init(title: String(localized: "Advanced", comment: "Settings section"), startsFolded: true, fields: [
 				.init(F.ignoreMqtt, symbol: "server.rack"),
 				.init(F.configOkToMqtt, symbol: "network"),
 				.init(F.txEnabled, symbol: "waveform.path"),
@@ -145,7 +145,7 @@ struct LoRaConfig: View {
 		MetadataConfigForm(
 			node: node, title: "LoRa", overlay: Self.overlay(node: node),
 			canSave: { Self.canSave($0, node: node) },
-			confirmationMessage: String(localized: "Your device may reboot after saving.",
+			confirmationMessage: String(localized: "Your radio may restart after saving.",
 										comment: "LoRa save confirmation"),
 			request: accessoryManager.requestLoRaConfig,
 			save: { config, from, to in
@@ -163,7 +163,7 @@ struct LoRaConfig: View {
 					accessoryManager.refreshNodeDatabaseAfterLoRaChange()
 				}
 			})
-		.navigationTitle("LoRa Config")
+		.navigationTitle("Region & preset")
 	}
 }
 
@@ -204,8 +204,8 @@ private struct RegionRow: View {
 			}
 			if let description = Self.metadata?.description {
 				Text(description)
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 			if LoRaRegionValidation.supportedRegion(rawValue: config.region.rawValue) == nil {
 				UnsupportedRegionNotice()
@@ -234,9 +234,9 @@ struct LicensedBandNotice: View {
 				Text(isLicensed
 					 ? String(localized: "This region is restricted to licensed amateur radio operators. Your operator profile is marked as licensed.",
 							  comment: "Licensed band notice, operator is licensed")
-					 : String(localized: "This region is restricted to licensed amateur radio operators. Enable \u{201C}Licensed Operator\u{201D} and set your call sign in User Config before transmitting.",
+					 : String(localized: "This region is restricted to licensed amateur radio operators. Enable \u{201C}Licensed Operator\u{201D} and set your call sign in Name before transmitting.",
 							  comment: "Licensed band notice, operator is not licensed"))
-					.foregroundColor(.gray)
+					.foregroundStyle(AltColor.textSecondary)
 					.font(.caption)
 			}
 		}
@@ -295,8 +295,8 @@ private struct ModemPresetRow: View {
 			.fixedSize()
 			if let description = Self.metadata?.description {
 				Text(description)
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 			if let warning = ModemPresets.usBandwidthWarning(
 				region: region,
@@ -304,7 +304,7 @@ private struct ModemPresetRow: View {
 				supports2_8: supports2_8) {
 				Label {
 					Text(warning)
-						.foregroundColor(.gray)
+						.foregroundStyle(AltColor.textSecondary)
 						.font(.caption)
 				} icon: {
 					Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.orange)
@@ -381,22 +381,22 @@ private struct CodingRateRows: View {
 		VStack(alignment: .leading) {
 			Text("Coding Rate")
 			Text(CodingRates.description(for: normalized, modemPreset: preset))
-				.foregroundColor(.gray)
-				.font(.callout)
+				.foregroundStyle(AltColor.textSecondary)
+				.font(.footnote)
 			if config.usePreset, !supportsOverride {
 				Text("Raising the coding rate above the preset's needs firmware \(CodingRates.overrideFirmwareVersion) or later. This radio uses \(preset.description)'s 4/\(presetDefault).")
-					.foregroundColor(.gray)
+					.foregroundStyle(AltColor.textSecondary)
 					.font(.caption)
 			} else if config.usePreset {
 				Toggle("Follow Preset Coding Rate", isOn: followsPreset)
 					.disabled(!canOverride)
 				if !canOverride {
 					Text("This preset already uses 4/\(presetDefault), the highest redundancy available.")
-						.foregroundColor(.gray)
+						.foregroundStyle(AltColor.textSecondary)
 						.font(.caption)
 				} else if normalized == 0 {
 					Text("Uses \(preset.description)'s 4/\(presetDefault) coding rate. Turn this off to raise it.")
-						.foregroundColor(.gray)
+						.foregroundStyle(AltColor.textSecondary)
 						.font(.caption)
 				} else {
 					Slider(value: value,
@@ -408,7 +408,7 @@ private struct CodingRateRows: View {
 						Text("4/\(CodingRates.validRange.upperBound)")
 					}
 					Text("Uses 4/\(normalized) while keeping the \(preset.description) bandwidth and spread factor. Every packet takes longer on air, which uses more of the duty cycle and channel utilization budget.")
-						.foregroundColor(.gray)
+						.foregroundStyle(AltColor.textSecondary)
 						.font(.caption)
 				}
 			} else {
@@ -421,7 +421,7 @@ private struct CodingRateRows: View {
 					Text("4/\(CodingRates.validRange.upperBound)")
 				}
 				Text("Coding rate controls error-correction redundancy. Higher values can help noisy links, but reduce throughput.")
-					.foregroundColor(.gray)
+					.foregroundStyle(AltColor.textSecondary)
 					.font(.caption)
 			}
 		}

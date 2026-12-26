@@ -113,6 +113,7 @@ struct Channels: View {
 	/// Minimum Version for granular position configuration
 	@State var minimumVersion = "2.2.24"
 	@State private var showingHelp = false
+	@State private var addingLink = false
 
 	private var displayChannels: [ChannelEntity] {
 		guard let channels = node.myInfo?.channels else { return [] }
@@ -162,7 +163,7 @@ struct Channels: View {
 	var body: some View {
 
 		VStack {
-			List {
+			AltList {
 				TipView(CreateChannelsTip(), arrowEdge: .bottom)
 					.tipBackground(colorScheme == .dark ? Color(.systemBackground) : Color(.secondarySystemBackground))
 					.listRowSeparator(.hidden)
@@ -266,6 +267,16 @@ struct Channels: View {
 					.frame(maxWidth: .infinity)
 					.padding(.vertical, 8)
 				}
+				// Offered with every slot full too: a link can replace the channels.
+				Button {
+					addingLink = true
+				} label: {
+					Label("Open a link or QR code", systemImage: "qrcode")
+				}
+				.listRowBackground(AltColor.surface)
+			}
+			.hostedSheet(isPresented: $addingLink) {
+				AddChannelLink()
 			}
 			.hostedSheet(item: $selectedChannel) { _ in
 				SheetNavigationStack {
@@ -275,7 +286,6 @@ struct Channels: View {
 							uplink: $uplink, downlink: $downlink, positionPrecision: $positionPrecision, preciseLocation: $preciseLocation, positionsEnabled: $positionsEnabled,
 							hasChanges: $hasChanges, hasValidKey: $hasValidKey, supportedVersion: $supportedVersion, primaryKey: primaryChannelKey
 						)
-							.trackScreen(.channelEditor)
 						.onFirstAppear {
 							supportedVersion = accessoryManager.checkIsVersionSupported(forVersion: minimumVersion)
 						}
@@ -312,7 +322,6 @@ struct Channels: View {
 		}
 		.hostedSheet(isPresented: $showingHelp) {
 			ChannelsHelp()
-				.trackScreen(.channelsHelp)
 				.presentationDetents([.large])
 				#if !targetEnvironment(macCatalyst)
 				.presentationDragIndicator(.visible)

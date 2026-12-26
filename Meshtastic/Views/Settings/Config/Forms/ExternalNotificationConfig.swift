@@ -53,7 +53,7 @@ struct ExternalNotificationConfig: View {
 				})),
 				.init(F.nagTimeout, control: .interval(.nagTimeout))
 			]),
-			.init(title: String(localized: "Optional GPIO", comment: "Settings section"), fields: [
+			.init(title: String(localized: "Optional GPIO", comment: "Settings section"), startsFolded: true, fields: [
 				.init(F.alertBellBuzzer, symbol: "bell"),
 				.init(F.alertBellVibra, symbol: "bell"),
 				.init(F.alertMessageBuzzer, symbol: "message"),
@@ -71,6 +71,6 @@ struct ExternalNotificationConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveExternalNotificationModuleConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("External Notification Config")
+		.navigationTitle("Alerts")
 	}
 }

@@ -132,7 +132,7 @@ struct AppLogFilter: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			Form {
+			AltForm {
 				Section {
 					Toggle(isOn: $isPacketStreamOn) {
 						HStack {

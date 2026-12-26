@@ -87,9 +87,9 @@ struct LiveActivityValues {
 
 	var url: URL? {
 		if let trackedNum {
-			return URL(string: "meshtastic:///nodes?nodenum=\(trackedNum)")
+			return URL(string: "altmesh:///nodes?nodenum=\(trackedNum)")
 		}
-		return URL(string: "meshtastic:///connect")
+		return URL(string: "altmesh:///connect")
 	}
 
 	var radioSeed: UInt32 { UInt32(truncatingIfNeeded: attributes.radioNum) }

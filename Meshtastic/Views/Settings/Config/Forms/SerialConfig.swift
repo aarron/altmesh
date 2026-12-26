@@ -59,6 +59,6 @@ struct SerialConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveSerialModuleConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Serial Config")
+		.navigationTitle("Serial")
 	}
 }

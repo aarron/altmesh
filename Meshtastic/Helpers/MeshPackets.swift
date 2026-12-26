@@ -2003,7 +2003,7 @@ actor MeshPackets: ModelActor {
 									subtitle: "AKA \(shortName)",
 									content: "Time to charge your radio, there is \(batteryText)% battery remaining.",
 									target: "nodes",
-									path: "meshtastic:///nodes?nodenum=\(nodeNum)"
+									path: "altmesh:///nodes?nodenum=\(nodeNum)"
 								)
 							]
 							manager.schedule()
@@ -2383,8 +2383,8 @@ actor MeshPackets: ModelActor {
 								var dmNotification: Notification?
 								if newMessage.isEmoji == false {
 									let notificationPath = packet.decoded.portnum == PortNum.detectionSensorApp
-										? "meshtastic:///nodes?nodenum=\(dmUserNum)"
-										: "meshtastic:///messages?userNum=\(newMessage.fromUser?.num ?? 0)&messageId=\(newMessage.messageId)"
+										? "altmesh:///nodes?nodenum=\(dmUserNum)"
+										: "altmesh:///messages?userNum=\(newMessage.fromUser?.num ?? 0)&messageId=\(newMessage.messageId)"
 									dmNotification = makeMessageNotification(
 										message: newMessage,
 										content: messageText!,
@@ -2400,7 +2400,7 @@ actor MeshPackets: ModelActor {
 									dmNotification = makeMessageNotification(
 										message: newMessage,
 										content: reactionBody,
-										path: "meshtastic:///messages?userNum=\(newMessage.fromUser?.num ?? 0)&messageId=\(newMessage.replyID)",
+										path: "altmesh:///messages?userNum=\(newMessage.fromUser?.num ?? 0)&messageId=\(newMessage.replyID)",
 										userNum: dmUserNum,
 										critical: critical,
 										replyMessageId: newMessage.replyID
@@ -2445,7 +2445,7 @@ actor MeshPackets: ModelActor {
 											channelNotification = makeMessageNotification(
 												message: newMessage,
 												content: messageText!,
-												path: "meshtastic:///messages?channelId=\(newMessage.channel)&messageId=\(newMessage.messageId)",
+												path: "altmesh:///messages?channelId=\(newMessage.channel)&messageId=\(newMessage.messageId)",
 												userNum: channelUserNum,
 												critical: critical
 											)
@@ -2457,7 +2457,7 @@ actor MeshPackets: ModelActor {
 											channelNotification = makeMessageNotification(
 												message: newMessage,
 												content: reactionBody,
-												path: "meshtastic:///messages?channelId=\(newMessage.channel)&messageId=\(newMessage.replyID)",
+												path: "altmesh:///messages?channelId=\(newMessage.channel)&messageId=\(newMessage.replyID)",
 												userNum: channelUserNum,
 												critical: critical,
 												replyMessageId: newMessage.replyID
@@ -2567,12 +2567,12 @@ actor MeshPackets: ModelActor {
 							subtitle: "\(icon) \(waypointName)",
 							content: "\(waypoint.longDescription ?? "\(latitude), \(longitude)")",
 							target: "map",
-							path: "meshtastic:///map?waypointid=\(waypointId)"
+							path: "altmesh:///map?waypointid=\(waypointId)"
 						)
 						let scheduler = notificationScheduler
 						Task { @MainActor in
 							scheduler([notification])
-							Logger.data.debug("meshtastic:///map?waypointid=\(waypointId, privacy: .public)")
+							Logger.data.debug("altmesh:///map?waypointid=\(waypointId, privacy: .public)")
 						}
 					}
 				} else {

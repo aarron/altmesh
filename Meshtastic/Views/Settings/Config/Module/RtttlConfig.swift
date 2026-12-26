@@ -20,14 +20,14 @@ struct RtttlConfig: View {
 	@State var ringtone: String = ""
 	
 	var body: some View {
-		Form {
+		AltForm {
 			ConfigHeader(title: "Ringtone", config: \.rtttlConfig, node: node, onAppear: setRtttLConfigValue)
 			
-			Section(header: Text("Options")) {
+			Section(header: SectionTitle("Options")) {
 				HStack {
 					Label("Ringtone", systemImage: "music.quarternote.3")
 					TextField("Ringtone Transfer Language", text: $ringtone, axis: .vertical)
-						.foregroundColor(.gray)
+						.foregroundStyle(AltColor.textSecondary)
 						.autocapitalization(.none)
 						.disableAutocorrection(true)
 						.onChange(of: ringtone) {
@@ -38,16 +38,17 @@ struct RtttlConfig: View {
 								totalBytes = ringtone.utf8.count
 							}
 						}
-						.foregroundColor(.gray)
+						.foregroundStyle(AltColor.textSecondary)
 				}
 				.keyboardType(.default)
 				.listRowSeparator(.hidden)
 				Text("Ringtone Transfer Language(RTTTL) Ringtone String used by supported buzzers in external notifications.")
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 		}
 		.disabled(!accessoryManager.isConnected || node?.rtttlConfig == nil)
+		.loadsConnectedConfig(of: node, perform: setRtttLConfigValue)
 		.safeAreaInset(edge: .bottom, alignment: .center) {
 			HStack(spacing: 0) {
 			SaveConfigButton(node: node, hasChanges: $hasChanges) {
@@ -63,7 +64,7 @@ struct RtttlConfig: View {
 			}
 			}
 		}
-		.navigationTitle("Ringtone Config")
+		.navigationTitle("Ringtone")
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				ConnectedDevice(deviceConnected: accessoryManager.isConnected, name: accessoryManager.activeConnection?.device.shortName ?? "?")

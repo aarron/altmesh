@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Meshtastic</string>
+	<string>AltMesh</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -86,10 +86,10 @@
 			<key>CFBundleURLIconFile</key>
 			<string>alpha</string>
 			<key>CFBundleURLName</key>
-			<string>org.meshtastic</string>
+			<string>com.aarronwalter.altmesh</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>meshtastic</string>
+				<string>altmesh</string>
 			</array>
 		</dict>
 	</array>
@@ -148,7 +148,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>We use your location to display it on the mesh map, show and filter by distance as well as to have GPS coordinates to send to the connected device. Route Recording uses location in the background.</string>
 	<key>NSSiriUsageDescription</key>
-	<string>Siri is used for messaging to send and receive Meshtastic messages by voice and through CarPlay.</string>
+	<string>Siri is used for messaging to send and receive Meshtastic messages by voice.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>Privacy – Bluetooth Always Usage Description</key>
@@ -164,17 +164,6 @@
 				<dict>
 					<key>UISceneConfigurationName</key>
 					<string>Default Configuration</string>
-				</dict>
-			</array>
-			<key>CPTemplateApplicationSceneSessionRoleApplication</key>
-			<array>
-				<dict>
-					<key>UISceneClassName</key>
-					<string>CPTemplateApplicationScene</string>
-					<key>UISceneConfigurationName</key>
-					<string>CarPlay</string>
-					<key>UISceneDelegateClassName</key>
-					<string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
 				</dict>
 			</array>
 		</dict>

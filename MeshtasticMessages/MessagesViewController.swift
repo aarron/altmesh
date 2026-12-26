@@ -158,7 +158,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 			.first else {
 			return sharedURL
 		}
-		var value = "meshtastic:///\(segment)"
+		var value = "altmesh:///\(segment)"
 		if let query = sharedURL.query, !query.isEmpty {
 			value += "?\(query)"
 		}

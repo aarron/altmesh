@@ -101,6 +101,8 @@ struct FirmwareUpdatePlan: Identifiable {
 	var usbFirmware: FirmwareFile?
 	/// The radio's Bluetooth pairing is No PIN, which keeps a Bluetooth update from starting.
 	var blocksBluetoothUpdate = false
+	/// Set once the radio's settings are saved on this device.
+	var savedSettingsNodeNum: Int64?
 
 	var id: URL { file.localUrl }
 
@@ -112,7 +114,8 @@ struct FirmwareUpdatePlan: Identifiable {
 			firmwareVersion: FirmwareFileVersion.version(in: file.localUrl.lastPathComponent),
 			firmwareBuild: FirmwareFileVersion.build(in: file.localUrl.lastPathComponent),
 			// The Connect screen only offers the latest stable release.
-			firmwareChannel: .stable
+			firmwareChannel: .stable,
+			savedSettingsNodeNum: savedSettingsNodeNum
 		)
 	}
 
@@ -131,7 +134,7 @@ struct FirmwareUpdatePlan: Identifiable {
 
 enum FirmwareUpdateNotifier {
 	static let target = "firmwareUpdates"
-	static let path = "meshtastic:///settings/firmwareUpdates"
+	static let path = "altmesh:///settings/firmwareUpdates"
 	static let flasherTarget = "flasher"
 	static let flasherPath = "https://flasher.meshtastic.org"
 	private static let staleFirmwareAPIInterval: TimeInterval = 24 * 60 * 60

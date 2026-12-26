@@ -11,7 +11,7 @@ import OSLog
 struct UF2MassStorageView: View {
 	@Environment(\.dismiss) var dismiss
 	@Environment(\.firmwareUpdateRadio) private var radio
-	/// The save being reported to Datadog.
+	/// The save being logged.
 	@State private var attempt: FirmwareFlashAttempt?
 
 	@State private var isExporting = false
@@ -80,6 +80,7 @@ struct UF2MassStorageView: View {
 
 	func prepareFirmwareForExport() {
 		attempt = FirmwareFlashAttempt(radio: radio, method: .uf2)
+		radio?.updateIsStarting()
 		if let data = try? Data(contentsOf: fileURL) {
 			self.document = FirmwareDocument(data: data)
 			self.isExporting = true

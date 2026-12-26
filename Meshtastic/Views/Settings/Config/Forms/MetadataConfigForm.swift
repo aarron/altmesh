@@ -58,6 +58,8 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 	@State private var inFlight: M?
 	/// The row a search result asked for, marked briefly so the eye lands on it.
 	@State private var highlightedRow: String?
+	/// Folded sections the reader has opened.
+	@State private var openSections: Set<String> = []
 	@Environment(\.settingsFieldFocus) private var settingsFieldFocus
 
 	init(
@@ -134,7 +136,7 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 	var body: some View {
 		let env = environment
 		ScrollViewReader { proxy in
-		Form {
+		AltForm {
 			ConfigHeader(title: title, config: M.entityKeyPath, node: node, onAppear: load)
 			leading($config)
 				.disabled(!isEditable)
@@ -142,17 +144,24 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 				if section.shownWhen?.evaluate(config, env) ?? true {
 					let visible = section.fields.filter { isVisible($0, env) }
 					if !visible.isEmpty {
+						// A long tail of settings most people never touch stays folded away.
+						let isFolded = section.startsFolded && !openSections.contains(section.id)
 						Section {
-							ForEach(visible) { field in
+							if section.startsFolded {
+								FoldRow(title: section.title ?? "", isOpen: !isFolded) {
+									if isFolded { openSections.insert(section.id) } else { openSections.remove(section.id) }
+								}
+							}
+							ForEach(isFolded ? [] : visible) { field in
 								ConfigFormFieldRow(field: field, config: $config, environment: env)
 									.id(field.id)
-									.listRowBackground(highlightedRow == field.id ? Color.accentColor.opacity(0.15) : nil)
+									.listRowBackground(highlightedRow == field.id ? AltColor.selected : AltColor.surface)
 									.disabled(!isEditable || !(field.enabledWhen?.evaluate(config, env) ?? true))
 							}
 						} header: {
-							if let title = section.title { Text(title) }
+							if let title = section.title, !section.startsFolded, !isFiller(title) { SectionTitle(verbatim: title) }
 						} footer: {
-							if let footer = section.footer { Text(footer) }
+							if let footer = section.footer { Text(footer).font(.footnote) }
 						}
 						.disabled(!(section.enabledWhen?.evaluate(config, env) ?? true))
 					}
@@ -164,6 +173,7 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 		// Settings toggles use the accent color, as the hand-written screens did (#1831).
 		// A toggle style rather than .tint, which would also turn destructive buttons blue.
 		.toggleStyle(SwitchToggleStyle(tint: .accentColor))
+		.loadsConnectedConfig(of: node, perform: load)
 		.dismissesKeyboardOnScroll()
 		.safeAreaInset(edge: .bottom, alignment: .center) {
 			HStack(spacing: 0) {
@@ -248,6 +258,7 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 		// fold yet, and a scroll asked for now lands short of a distant row.
 		do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
 		guard let row = overlay.focusRowID(for: target, in: config, environment) else { return }
+		openSections.formUnion(overlay.sections.map(\.id))
 		do {
 			withAnimation { proxy.scrollTo(row, anchor: .center) }
 			// That scroll creates the rows it passed over; ask again now they have a
@@ -267,6 +278,11 @@ struct MetadataConfigForm<M: ConfigFormMessage, Leading: View, Trailing: View>: 
 	/// hardware not tagged DIY, and a field the connected firmware does not read.
 	private func isVisible(_ field: ConfigFormField<M>, _ env: ConfigFormEnvironment) -> Bool {
 		overlay.isVisible(field, in: config, env)
+	}
+
+	/// A heading that only repeats what the screen's own title says.
+	private func isFiller(_ heading: String) -> Bool {
+		heading == String(localized: "Options", comment: "Settings section") || heading == title
 	}
 
 	private func load() {
@@ -351,5 +367,29 @@ extension MetadataConfigForm where Leading == EmptyView {
 			request: request, save: save,
 			leading: { _ in EmptyView() }, trailing: trailing
 		)
+	}
+}
+
+/// Opens and closes a folded section.
+private struct FoldRow: View {
+	let title: String
+	let isOpen: Bool
+	let action: () -> Void
+
+	var body: some View {
+		Button(action: action) {
+			HStack {
+				Text(verbatim: title)
+				Spacer()
+				Image(systemName: "chevron.down")
+					.font(.footnote.weight(.semibold))
+					.foregroundStyle(AltColor.textSecondary)
+					.rotationEffect(.degrees(isOpen ? 180 : 0))
+			}
+			.contentShape(Rectangle())
+		}
+		.buttonStyle(.plain)
+		.foregroundStyle(AltColor.text)
+		.accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
 	}
 }

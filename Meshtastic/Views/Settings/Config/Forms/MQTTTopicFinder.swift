@@ -80,7 +80,7 @@ struct MQTTTopicFinder: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			List {
+			AltList {
 				statusSection
 				// Without a region there is no ladder and nothing is sampled; only the status row
 				// and the custom field make sense.
@@ -111,7 +111,6 @@ struct MQTTTopicFinder: View {
 		.onChange(of: scenePhase) { _, phase in
 			if phase == .background { sampler.stop() }
 		}
-		.trackScreen(.mqttTopicFinder)
 	}
 
 	// MARK: Sections

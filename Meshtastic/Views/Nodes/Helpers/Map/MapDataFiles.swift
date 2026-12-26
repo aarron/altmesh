@@ -16,8 +16,8 @@ struct MapDataFiles: View {
 	@State private var successMessage = ""
 
 	var body: some View {
-		Form {
-			Section(header: Text("Upload Map Overlays")) {
+		AltForm {
+			Section(header: SectionTitle("Upload Map Overlays")) {
 				Text("Upload GeoJSON files to display custom map overlays. Files are stored locally and can be up to 10MB.")
 					.font(.callout)
 					.foregroundColor(.secondary)
@@ -54,7 +54,7 @@ struct MapDataFiles: View {
 					}
 				}
 			}
-			Section(header: Text("Uploaded Map Overlays")) {
+			Section(header: SectionTitle("Uploaded Map Overlays")) {
 
 				let uploadedFiles = mapDataManager.getUploadedFiles()
 

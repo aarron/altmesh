@@ -51,8 +51,8 @@ struct MapSettingsForm: View {
 	var body: some View {
 
 		SheetNavigationStack {
-			Form {
-				Section(header: Text("Map Options")) {
+			AltForm {
+				Section(header: SectionTitle("Map Options")) {
 					Picker(selection: $mapLayer, label: Text("")) {
 						ForEach(MapLayer.allCases, id: \.self) { layer in
 							// `.offline` is an overlay toggle now, not a base layer — keep it out of the base picker.
@@ -154,7 +154,7 @@ struct MapSettingsForm: View {
 				}
 
 				if meshMap {
-					Section(header: Text("Offline Maps")) {
+					Section(header: SectionTitle("Offline Maps")) {
 						NavigationLink {
 							OfflineMapsList()
 						} label: {
@@ -230,7 +230,7 @@ struct MapSettingsForm: View {
 					}
 				}
 
-				Section(header: Text("Map Overlays")) {
+				Section(header: SectionTitle("Map Overlays")) {
 					let hasUserData = GeoJSONOverlayManager.shared.hasUserData()
 					// Master toggle for map overlays
 					Toggle(isOn: $mapOverlaysEnabled) {

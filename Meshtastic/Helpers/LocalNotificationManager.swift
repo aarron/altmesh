@@ -86,7 +86,8 @@ class LocalNotificationManager {
 				content.userInfo["userNum"] = notification.userNum
 			}
 			if notification.critical {
-				content.sound = UNNotificationSound.defaultCritical
+				// Critical alerts need an entitlement Apple grants per app, so these sound like the rest.
+				content.sound = .default
 			}
 
 			// If a sender intent is provided, update the content to create a Communication Notification.

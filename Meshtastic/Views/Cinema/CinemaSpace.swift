@@ -438,7 +438,6 @@ struct CinemaSpace: View {
 				break
 			}
 		}
-		.trackScreen(.cinema)
 	}
 
 	/// The board panels SwiftUI has made, and which of them are placed.

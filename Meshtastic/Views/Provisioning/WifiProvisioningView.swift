@@ -281,7 +281,7 @@ struct WifiProvisioningView: View {
 
 	@ViewBuilder
 	private func deviceSelectionView(devices: [NymeaDiscoveredDevice]) -> some View {
-		List {
+		AltList {
 			Section {
 				ForEach(devices) { device in
 					DeviceRow(device: device) { selected in

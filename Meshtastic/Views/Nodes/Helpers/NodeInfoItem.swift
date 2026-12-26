@@ -284,10 +284,5 @@ private struct NodeInfoHardwareSection: View {
 		.task(id: hardware.map(\.platformioTarget)) {
 			deviceModelFile = DeviceModelCatalog.modelName(for: summary.hwModelId, in: hardware)
 		}
-
-		// Device links section (shown only when device has a platformioTarget)
-		if let target = hardwarePresentation?.platformioTarget {
-			DeviceLinksSection(platformioTarget: target)
-		}
 	}
 }

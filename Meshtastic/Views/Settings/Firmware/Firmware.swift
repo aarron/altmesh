@@ -41,7 +41,7 @@ struct Firmware: View {
 				)
 				.id("\(resolvedNode.num)-\(firmwareTarget)")
 			} else {
-				List {
+				AltList {
 					ContentUnavailableView("Firmware Updates",
 						systemImage: "arrow.triangle.2.circlepath",
 						description: Text("Please reconnect to your device to load firmware information."))
@@ -196,6 +196,9 @@ private struct FirmwareContentView: View {
 	@State private var showsAdvanced = false
 	/// Opened from the update sheet when the radio's Bluetooth pairing blocks the update.
 	@State private var showBluetoothConfig = false
+	/// This radio, once its settings are saved on the phone.
+	@State private var savedSettingsNodeNum: Int64?
+	@State private var restoreRequest: RestoreRequest?
 
 	struct RowInstallation: Identifiable {
 		let type: FirmwareFile.FirmwareType
@@ -217,7 +220,8 @@ private struct FirmwareContentView: View {
 	}
 	
 	var body: some View {
-		List {
+		AltList {
+			MissingSettingsNotice(request: $restoreRequest)
 			// SECTION 1: THE RADIO — the same card the update screen shows.
 			Section {
 				VStack(spacing: 14) {
@@ -315,7 +319,13 @@ private struct FirmwareContentView: View {
 				}
 			}
 		}
-		.navigationTitle("Firmware Updates")
+		.navigationTitle("Firmware updates")
+		.restoreSettingsSheet($restoreRequest)
+		.onAppear { saveSettings() }
+		// Again as an update opens, in case something changed since the page did.
+		.onChange(of: rowInstallation?.id) { _, id in if id != nil { saveSettings() } }
+		.onChange(of: showInstallationSheet) { _, type in if type != nil { saveSettings() } }
+		.onChange(of: bleBootloaderJob != nil) { _, isOpen in if isOpen { saveSettings() } }
 		.navigationBarTitleDisplayMode(.inline)
 		// On this screen's own stack, so it also works from the firmware gate, where the
 		// Settings tab isn't reachable.
@@ -358,7 +368,6 @@ private struct FirmwareContentView: View {
 					onOpenBluetoothSettings: openBluetoothSettings
 				)
 					.environment(\.firmwareUpdateRadio, updateRadio(for: installation.url, channel: flashChannel(forFileAt: installation.url)))
-					.trackScreen(.nordicDFUUpdate)
 					// An update has to keep running and can't be backed out of mid-transfer, which a page
 					// on the cinema screen can't promise; it runs in the app window.
 					.hostedWindowOnly()
@@ -368,7 +377,6 @@ private struct FirmwareContentView: View {
 			case .bin:
 				ESP32OTAIntroSheet(binFileURL: installation.url)
 					.environment(\.firmwareUpdateRadio, updateRadio(for: installation.url, channel: flashChannel(forFileAt: installation.url)))
-					.trackScreen(.esp32Update)
 										.hostedWindowOnly()
 			}
 		}
@@ -515,7 +523,8 @@ private struct FirmwareContentView: View {
 			hardware: hardware,
 			pioEnv: node.myInfo?.pioEnv,
 			name: longName.isEmpty ? (hardware.displayName ?? "") : longName,
-			firmwareVersion: nil
+			firmwareVersion: nil,
+			savedSettingsNodeNum: savedSettingsNodeNum
 		)
 	}
 
@@ -545,8 +554,13 @@ private struct FirmwareContentView: View {
 			name: longName.isEmpty ? (hardware.displayName ?? "") : longName,
 			firmwareVersion: FirmwareFileVersion.version(in: firmwareFile.lastPathComponent),
 			firmwareBuild: FirmwareFileVersion.build(in: firmwareFile.lastPathComponent),
-			firmwareChannel: channel
+			firmwareChannel: channel,
+			savedSettingsNodeNum: savedSettingsNodeNum
 		)
+	}
+
+	private func saveSettings() {
+		savedSettingsNodeNum = RadioSettingsKeeper.shared.keep(node.exportDeviceProfile(), nodeNum: node.num) ? node.num : nil
 	}
 
 	/// The `.uf2` build of the same release as a Bluetooth update file in the list.
@@ -787,7 +801,6 @@ private struct FirmwareContentView: View {
 					case .otaZip:
 						NRFDFUSheet(firmwareToFlash: locallyChosenFirmwareFile, bootloaderAdvice: nrfBootloaderAdvice, platformioTarget: firmwareTarget, onOpenBluetoothSettings: openBluetoothSettings)
 							.environment(\.firmwareUpdateRadio, updateRadio(for: locallyChosenFirmwareFile, channel: .local))
-							.trackScreen(.nordicDFUUpdate)
 							// An update has to keep running and can't be backed out of mid-transfer, which a page
 							// on the cinema screen can't promise; it runs in the app window.
 							.hostedWindowOnly()
@@ -797,7 +810,6 @@ private struct FirmwareContentView: View {
 					case .bin:
 						ESP32OTAIntroSheet(binFileURL: locallyChosenFirmwareFile)
 							.environment(\.firmwareUpdateRadio, updateRadio(for: locallyChosenFirmwareFile, channel: .local))
-							.trackScreen(.esp32Update)
 														.hostedWindowOnly()
 					}
 				}

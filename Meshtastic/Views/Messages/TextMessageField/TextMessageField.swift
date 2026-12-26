@@ -64,11 +64,11 @@ struct TextMessageField: View {
 							.padding(.horizontal, 16)
 							.padding(.vertical, 12)
 							.background(
-								RoundedRectangle(cornerRadius: 20)
-									.strokeBorder(.tertiary, lineWidth: 1)
-									.background(RoundedRectangle(cornerRadius: 20).fill(Color(.systemBackground)))
+								RoundedRectangle(cornerRadius: 8)
+									.strokeBorder(AltColor.line)
+									.background(RoundedRectangle(cornerRadius: 8).fill(AltColor.surface))
 							)
-							.contentShape(RoundedRectangle(cornerRadius: 20))
+							.contentShape(RoundedRectangle(cornerRadius: 8))
 							.onChange(of: typingMessage) { _, value in
 								totalBytes = value.utf8.count
 								while totalBytes > Self.maxbytes {
@@ -95,7 +95,8 @@ struct TextMessageField: View {
 							.accessibilityLabel(String(localized: "Send message", comment: "VoiceOver: send the composed message"))
 						}
 					}
-					.padding(15)
+					.padding(.horizontal, 16)
+					.padding(.vertical, 10)
 					if isFocused {
 						if #available(iOS 26.0, macOS 26.0, *) {
 							legacyToolbarContent
@@ -232,12 +233,21 @@ private struct FormattingComposeArea: View {
 					.padding(.horizontal, 16)
 					.padding(.vertical, 4)
 					.scrollContentBackground(.hidden)
+					.overlay(alignment: .leading) {
+						if typingMessage.isEmpty {
+							Text("Message")
+								.foregroundStyle(AltColor.textSecondary)
+								.padding(.leading, 21)
+								.allowsHitTesting(false)
+								.accessibilityHidden(true)
+						}
+					}
 					.background(
-						RoundedRectangle(cornerRadius: 20)
-							.strokeBorder(.tertiary, lineWidth: 1)
-							.background(RoundedRectangle(cornerRadius: 20).fill(Color(.systemBackground)))
+						RoundedRectangle(cornerRadius: 8)
+							.strokeBorder(AltColor.line)
+							.background(RoundedRectangle(cornerRadius: 8).fill(AltColor.surface))
 					)
-					.contentShape(RoundedRectangle(cornerRadius: 20))
+					.contentShape(RoundedRectangle(cornerRadius: 8))
 					.onChange(of: typingMessage) { _, value in
 						totalBytes = value.utf8.count
 						// A programmatic text change (send empties the field; the byte-limit
@@ -258,6 +268,7 @@ private struct FormattingComposeArea: View {
 					}
 					.keyboardType(.default)
 					.focused($isFocused)
+					.accessibilityLabel(String(localized: "Message"))
 					.multilineTextAlignment(.leading)
 					.foregroundColor(.primary)
 				if !typingMessage.isEmpty {
@@ -269,7 +280,8 @@ private struct FormattingComposeArea: View {
 					.accessibilityLabel(String(localized: "Send message", comment: "VoiceOver: send the composed message"))
 				}
 			}
-			.padding(15)
+			.padding(.horizontal, 16)
+			.padding(.vertical, 10)
 			if showToolbar {
 				if #available(iOS 26.0, macOS 26.0, *) {
 					toolbarContent

@@ -63,6 +63,7 @@ actor BLETransport: Transport {
 	private var cleanupTask: Task<Void, Never>?
 	private var scanningPausedForConnection = false
 	private let discoverySetupHandler: (@Sendable () async -> Void)?
+	private let restoredConnectTimeout: Duration
 	private let restoredNodeNames: @Sendable (Int64) async -> (longName: String?, shortName: String?)
 
 	// Transport properties
@@ -76,14 +77,18 @@ actor BLETransport: Transport {
 	///   incidental value lands in `status` at an unpredictable point mid-test.
 	/// - Parameter restoredNodeNames: Looks up a restored radio's names by node number. Tests pass
 	///   their own to hold a state restore partway through.
+	/// - Parameter restoredConnectTimeout: How long a restored connect request may hold up looking
+	///   for other radios while the app is open.
 	init(
 		createCentralManagerImmediately: Bool = true,
 		centralManager: CBCentralManager? = nil,
+		restoredConnectTimeout: Duration = .seconds(10),
 		discoverySetupHandler: (@Sendable () async -> Void)? = nil,
 		restoredNodeNames: @escaping @Sendable (Int64) async -> (longName: String?, shortName: String?) = { await BLETransport.nodeNamesFromStore($0) }
 	) {
 		self.centralManager = centralManager
 		self.discoverySetupHandler = discoverySetupHandler
+		self.restoredConnectTimeout = restoredConnectTimeout
 		self.restoredNodeNames = restoredNodeNames
 		self.discoveredPeripherals = [:]
 		self.discoveredDeviceContinuation = nil
@@ -617,6 +622,8 @@ actor BLETransport: Transport {
 						Logger.transport.error("🛜 [BLE] Restoring peripheral in connecting state.  Waiting for didConnect from delegate.")
 						
 						// Complete the connect with centralManager.connect and wait for the didConnect.
+						let giveUp = Task { await self.giveUpOnRestoredConnect() }
+						defer { giveUp.cancel() }
 						try await withCheckedThrowingContinuation { cont in
 							self.restoredConnectContinuation = cont
 							centralManager.connect(peripheral)
@@ -636,7 +643,10 @@ actor BLETransport: Transport {
 					} catch {
 						// We had a connection failure during restoration.
 						Logger.transport.error("🛜 [BLE] Error restoring peripheral in connecting state. \(error, privacy: .public)")
-						self.restoreInProgress = false
+						if centralManager?.state == .poweredOn {
+							centralManager?.cancelPeripheralConnection(peripheral)
+						}
+						self.connectionDidDisconnect(fromPeripheral: peripheral)
 					}
 				}
 
@@ -667,6 +677,21 @@ actor BLETransport: Transport {
 		
 	}
 	
+	/// Core Bluetooth never gives up on a connect request, and no other radio is listed while a
+	/// restored one is pending. Ends the wait once the app is open and looking for radios. In the
+	/// background the request stays, so a radio that comes back in range still reconnects.
+	private func giveUpOnRestoredConnect() async {
+		repeat {
+			do {
+				try await Task.sleep(for: restoredConnectTimeout)
+			} catch {
+				return
+			}
+		} while discoveredDeviceContinuation == nil
+		restoredConnectContinuation?.resume(throwing: AccessoryError.connectionFailed("The radio did not answer"))
+		restoredConnectContinuation = nil
+	}
+
 	nonisolated func device(forManualConnection: String) -> Device? {
 		return nil
 	}
@@ -686,7 +711,11 @@ actor BLETransport: Transport {
 		
 		self.activeConnection = nil
 		self.connectingPeripheral = nil
-		restoreInProgress = false
+		if restoreInProgress {
+			// Scanning is held back during a restore, so start it now that the restore is over.
+			restoreInProgress = false
+			scanningPausedForConnection = true
+		}
 		resumeScanningAfterFailedConnection()
 	}
 }

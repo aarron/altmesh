@@ -109,7 +109,7 @@ struct DiscoveryScanView: View {
 						.frame(maxWidth: .infinity)
 				}
 			}
-			.navigationTitle("Local Mesh Discovery")
+			.navigationTitle("Find local meshes")
 			.toolbar {
 				ToolbarItem(placement: .topBarTrailing) {
 					NavigationLink {
@@ -152,7 +152,7 @@ struct DiscoveryScanView: View {
 
 	@ViewBuilder
 	private func scanList(proxy: GeometryProxy) -> some View {
-		List {
+		AltList {
 			if let engine {
 				if engine.isScanning || engine.currentState == .complete || engine.currentState == .analysis {
 					scanProgressSection(engine)
@@ -181,7 +181,7 @@ struct DiscoveryScanView: View {
 				}
 
 				if let session = engine.session, engine.isScanning || engine.currentState == .complete {
-					Section(header: Text("Discovery Map")) {
+					Section(header: SectionTitle("Discovery Map")) {
 						discoveryMap(for: session, engine: engine, availableHeight: proxy.size.height)
 							.listRowInsets(EdgeInsets())
 					}

@@ -23,29 +23,25 @@ struct SettingsSearchResultsView: View {
 		if results.isEmpty && docs.isEmpty {
 			ContentUnavailableView.search
 		} else {
-			// compactMap drops sections with no matches rather than rendering empty
-			// headers, the same way the documentation browser filters its catalogue.
-			ForEach(SettingsListSection.allCases, id: \.self) { section in
-				let matches = results.filter { $0.entry.listSection == section }
-				if !matches.isEmpty {
-					Section(section.title) {
-						ForEach(matches) { result in
-							Button {
-								onSelect(result.entry)
-							} label: {
-								HStack {
-									row(for: result)
-									Spacer(minLength: 8)
-									// A Button has no disclosure indicator of its own, and
-									// these rows push a screen like the ones above them.
-									Image(systemName: "chevron.forward")
-										.font(.footnote.weight(.semibold))
-										.foregroundStyle(.tertiary)
-										.accessibilityHidden(true)
-								}
+			if !results.isEmpty {
+				Section {
+					ForEach(results) { result in
+						Button {
+							onSelect(result.entry)
+						} label: {
+							HStack {
+								row(for: result)
+								Spacer(minLength: 8)
+								// A Button has no disclosure indicator of its own, and
+								// these rows push a screen like the ones above them.
+								Image(systemName: "chevron.forward")
+									.font(.footnote.weight(.semibold))
+									.foregroundStyle(.tertiary)
+									.accessibilityHidden(true)
 							}
-							.buttonStyle(.plain)
+							.contentShape(Rectangle())
 						}
+						.buttonStyle(.plain)
 					}
 				}
 			}
@@ -53,15 +49,15 @@ struct SettingsSearchResultsView: View {
 			// Documentation last, under its own heading, and never dimmed: a page
 			// reads the same with or without a radio.
 			if !docs.isEmpty {
-				Section(String(localized: "Help & Documentation", comment: "Search results section")) {
+				Section {
 					ForEach(docs) { page in
 						NavigationLink(value: SettingsNavigationState.helpDocs) {
 							VStack(alignment: .leading, spacing: 2) {
 								Text(page.title)
-									.font(.body)
-								Text(String(localized: "Documentation", comment: "Search result breadcrumb"))
-									.font(.caption)
-									.foregroundStyle(.secondary)
+									.font(.alt(.body))
+								Text("Help page")
+									.font(.footnote)
+									.foregroundStyle(AltColor.textSecondary)
 							}
 							.padding(.vertical, 2)
 							.frame(minHeight: 44, alignment: .leading)
@@ -80,13 +76,14 @@ struct SettingsSearchResultsView: View {
 		}()
 
 		VStack(alignment: .leading, spacing: 2) {
-			Text(result.entry.label)
-				.font(.body)
-			// The breadcrumb is not decoration: "Enabled" labels six different
-			// controls, so the screen and section are what tell them apart.
-			Text(breadcrumb(for: result.entry))
-				.font(.caption)
-				.foregroundStyle(.secondary)
+			// Matching uses the names other Meshtastic apps use; what is shown is what the
+			// screen is called here.
+			title(of: result.entry)
+				.font(.alt(.body))
+			// "Enabled" labels six different controls, so the screen is what tells them apart.
+			place(of: result.entry)
+				.font(.footnote)
+				.foregroundStyle(AltColor.textSecondary)
 			if case .deEmphasised(let reason) = result.visibility {
 				Text(reason)
 					.font(.caption2)
@@ -99,17 +96,17 @@ struct SettingsSearchResultsView: View {
 		.frame(minHeight: 44, alignment: .leading)
 		.opacity(dimmed ? 0.55 : 1)
 		.accessibilityElement(children: .combine)
-		.accessibilityLabel(accessibilityLabel(for: result))
 	}
 
-	private func breadcrumb(for entry: SettingsSearchEntry) -> String {
-		guard let section = entry.sectionTitle, !section.isEmpty else { return entry.screenTitle }
-		return "\(entry.screenTitle) › \(section)"
+	private func title(of entry: SettingsSearchEntry) -> Text {
+		if entry.label == entry.screenTitle, let title = RadioGroupView.title(ofScreen: entry.destination) { return Text(title) }
+		return Text(verbatim: entry.label)
 	}
 
-	private func accessibilityLabel(for result: SettingsSearchResult) -> String {
-		var parts = [result.entry.label, breadcrumb(for: result.entry)]
-		if case .deEmphasised(let reason) = result.visibility { parts.append(reason) }
-		return parts.joined(separator: ", ")
+	private func place(of entry: SettingsSearchEntry) -> Text {
+		if entry.label == entry.screenTitle {
+			return Text(RadioGroupView.group(of: entry.destination).map(RadioGroupView.title(of:)) ?? "Radio settings")
+		}
+		return RadioGroupView.title(ofScreen: entry.destination).map { Text($0) } ?? Text(verbatim: entry.screenTitle)
 	}
 }

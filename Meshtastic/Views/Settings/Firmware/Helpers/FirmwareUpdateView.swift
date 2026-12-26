@@ -57,6 +57,12 @@ struct FirmwareUpdateRadio {
 	var firmwareBuild: String?
 	/// Which list the firmware came from, reported with the update's result.
 	var firmwareChannel: FirmwareFlashChannel = .unknown
+	/// Set once the radio's settings are saved on this device; the update marks them to be checked afterwards.
+	var savedSettingsNodeNum: Int64?
+
+	@MainActor func updateIsStarting() {
+		if let savedSettingsNodeNum { RadioSettingsKeeper.shared.expectUpdate(nodeNum: savedSettingsNodeNum) }
+	}
 
 	/// The same radio with no firmware going on, for the bootloader and erase screens.
 	var withoutFirmware: FirmwareUpdateRadio {
@@ -210,6 +216,9 @@ struct FirmwareUpdateView: View {
 		}
 		.firmwareUpdateGame(isPresented: $showChirpyGame, status: gameStatus)
 		.onChange(of: detail, initial: true) { _, text in record(text) }
+		.onChange(of: stage.isUnderWay, initial: true) { _, isUnderWay in
+			if isUnderWay { radio?.updateIsStarting() }
+		}
 	}
 
 	// MARK: - Details log
@@ -270,6 +279,14 @@ struct FirmwareUpdateView: View {
 			} icon: {
 				Image(systemName: "iphone")
 					.frame(width: 28)
+			}
+			if radio?.savedSettingsNodeNum != nil {
+				Label {
+					Text("Channels and settings are saved on this device", comment: "Firmware update checklist item: the app keeps a copy to restore if the update clears them")
+				} icon: {
+					Image(systemName: "checkmark.shield")
+						.frame(width: 28)
+				}
 			}
 			if let readyNotice {
 				Label {

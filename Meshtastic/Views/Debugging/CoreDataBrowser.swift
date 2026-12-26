@@ -41,10 +41,10 @@ struct CoreDataBrowser: View {
 	}
 
 	var body: some View {
-		List {
-			Section(header: Text("Entities (\(sortedModels.count))")) {
+		AltList {
+			Section(header: SectionTitle("Entities (\(sortedModels.count))")) {
 				ForEach(sortedModels, id: \.name) { model in
-					NavigationLink(destination: DynamicEntityListView(modelType: model.type, entityName: model.name).trackScreen(.dataBrowserEntities)) {
+					NavigationLink(destination: DynamicEntityListView(modelType: model.type, entityName: model.name)) {
 						HStack {
 							Label(model.name, systemImage: "tablecells")
 								.font(.subheadline)
@@ -72,7 +72,7 @@ struct DynamicEntityListView: View {
 	var body: some View {
 		List(objects.indices, id: \.self) { index in
 			let object = objects[index]
-			NavigationLink(destination: EntityDetailView(object: object).trackScreen(.dataBrowserEntity)) {
+			NavigationLink(destination: EntityDetailView(object: object)) {
 				VStack(alignment: .leading) {
 					Text(displayName(for: object))
 						.font(.subheadline)
@@ -104,13 +104,13 @@ struct EntityDetailView: View {
 		let properties = readSchemaProperties(of: object)
 			.sorted { $0.label < $1.label }
 
-		Form {
-			Section(header: Text("Metadata")) {
+		AltForm {
+			Section(header: SectionTitle("Metadata")) {
 				LabeledContent("Type", value: String(describing: type(of: object)))
 				LabeledContent("ID", value: object.persistentModelID.hashValue.description)
 			}
 
-			Section(header: Text("Properties (\(properties.count))")) {
+			Section(header: SectionTitle("Properties (\(properties.count))")) {
 				ForEach(properties, id: \.label) { prop in
 					PropertyRow(key: prop.label, value: prop.value)
 				}
@@ -172,7 +172,6 @@ struct PropertyRow: View {
 		} else if let array = unwrapped as? [any PersistentModel] {
 			NavigationLink {
 				RelationshipListView(title: key, objects: array)
-					.trackScreen(.dataBrowserRelationships)
 			} label: {
 				HStack {
 					Text("[\(array.count) items]")
@@ -185,7 +184,6 @@ struct PropertyRow: View {
 		} else if let related = unwrapped as? any PersistentModel {
 			NavigationLink {
 				EntityDetailView(object: related)
-					.trackScreen(.dataBrowserEntity)
 			} label: {
 				Text(displayName(for: related))
 					.foregroundColor(.secondary)
@@ -207,7 +205,7 @@ struct RelationshipListView: View {
 	var body: some View {
 		List(objects.indices, id: \.self) { index in
 			let object = objects[index]
-			NavigationLink(destination: EntityDetailView(object: object).trackScreen(.dataBrowserEntity)) {
+			NavigationLink(destination: EntityDetailView(object: object)) {
 				VStack(alignment: .leading) {
 					Text(displayName(for: object))
 						.font(.headline)

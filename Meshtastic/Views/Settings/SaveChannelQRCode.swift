@@ -73,7 +73,8 @@ struct SaveChannelQRCode: View {
 				}
 				.padding()
 			}
-			.navigationTitle("Channel QR Code")
+			.altScreen()
+			.navigationTitle("Review channels")
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
@@ -108,14 +109,14 @@ struct SaveChannelQRCode: View {
 	private var header: some View {
 		VStack(alignment: .leading, spacing: 8) {
 			Text(channelQRMode.title)
-				.font(.title2.bold())
+				.font(.alt(.title2, weight: .semibold))
 
 			Text(channelQRMode.consequence)
-				.foregroundStyle(.secondary)
+				.foregroundStyle(AltColor.textSecondary)
 
 			if !accessoryManager.isConnected {
 				Label("Connect to a radio before saving.", systemImage: "antenna.radiowaves.left.and.right.slash")
-					.foregroundStyle(.orange)
+					.foregroundStyle(AltColor.accent)
 			}
 		}
 	}
@@ -143,7 +144,7 @@ struct SaveChannelQRCode: View {
 	private var channelSelection: some View {
 		VStack(alignment: .leading, spacing: 10) {
 			Text("Channels")
-				.font(.headline)
+				.font(.alt(.headline, weight: .semibold))
 
 			if incomingChannels.isEmpty {
 				ContentUnavailableView("No Channels", systemImage: "qrcode", description: Text("This QR code did not contain channel settings."))
@@ -174,29 +175,30 @@ struct SaveChannelQRCode: View {
 						.font(.body.weight(.medium))
 					Text(duplicate ? "Already on this radio" : encryptionDescription(channel))
 						.font(.caption)
-						.foregroundStyle(duplicate ? .orange : .secondary)
+						.foregroundStyle(duplicate ? AltColor.accent : AltColor.textSecondary)
 				}
 			}
 			.disabled(duplicate)
 		}
 		.padding()
-		.background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+		.background(AltColor.surface, in: RoundedRectangle(cornerRadius: 14))
 	}
 
 	@ViewBuilder
 	private var loraChangeSummary: some View {
 		if !addChannels && !loraChanges.isEmpty {
 			VStack(alignment: .leading, spacing: 8) {
-				Text("LoRa Changes")
-					.font(.headline)
+				Text("Radio settings that will change")
+					.font(.alt(.headline, weight: .semibold))
 				ForEach(loraChanges, id: \.self) { change in
-					Text("• \(change)")
+					Text(change)
 						.font(.callout)
-						.foregroundStyle(.orange)
+						.foregroundStyle(AltColor.text)
 				}
 			}
 			.padding()
-			.background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.background(AltColor.surface, in: RoundedRectangle(cornerRadius: 14))
 		}
 	}
 

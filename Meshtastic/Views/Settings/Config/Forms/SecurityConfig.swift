@@ -200,7 +200,7 @@ struct SecurityConfig: View {
 			trailing: { _ in
 				LockdownSection(lockdown: lockdown, showLockNowAlert: $showLockNowAlert)
 			})
-		.navigationTitle("Security Config")
+		.navigationTitle("Security")
 	}
 
 	/// The keypair changed, so two things have to follow it. The app's copy of this
@@ -489,15 +489,15 @@ private struct ManagedDeviceRow: View {
 			.disabled(!hasAdminKey)
 			if let description = Self.metadata?.description {
 				Text(description)
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 			// A managed node takes settings only from an admin key holder, so losing every
 			// admin key leaves no way in short of a wipe (the legacy admin channel aside, which
 			// this app doesn't offer).
 			Text("If every admin key is lost, a managed node can't be configured again until it is erased and reflashed with the [Web Flasher](https://flasher.meshtastic.org).")
-				.foregroundColor(.gray)
-				.font(.callout)
+				.foregroundStyle(AltColor.textSecondary)
+				.font(.footnote)
 			if !hasAdminKey {
 				Label("An admin key must be set before enabling managed mode.",
 					  systemImage: "exclamationmark.triangle.fill")

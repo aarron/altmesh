@@ -38,11 +38,11 @@ struct TelemetryEntry: TimelineEntry {
 	/// Opens the log that charts every reading on screen, or the node's details when they
 	/// come from more than one log.
 	func url(showing shown: [TelemetryMetric]) -> URL? {
-		guard let nodeNum = configured?.nodeNum else { return URL(string: "meshtastic:///nodes") }
+		guard let nodeNum = configured?.nodeNum else { return URL(string: "altmesh:///nodes") }
 		guard let log = NodeMetricsLog.common(to: shown) else {
-			return URL(string: "meshtastic:///nodes?nodenum=\(nodeNum)")
+			return URL(string: "altmesh:///nodes?nodenum=\(nodeNum)")
 		}
-		return URL(string: "meshtastic:///nodes?nodenum=\(nodeNum)&metrics=\(log.rawValue)")
+		return URL(string: "altmesh:///nodes?nodenum=\(nodeNum)&metrics=\(log.rawValue)")
 	}
 
 	func pageCount(pageSize: Int) -> Int {

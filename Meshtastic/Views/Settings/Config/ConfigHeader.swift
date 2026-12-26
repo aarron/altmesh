@@ -1,39 +1,60 @@
 import SwiftUI
 import SwiftData
 
+/// What stands between the reader and this radio's settings, or whose settings they are when it
+/// isn't their own. Says nothing for the connected radio: Radio already names it.
 struct ConfigHeader<T>: View {
 	@EnvironmentObject var accessoryManager: AccessoryManager
 
 	let title: String
 	let config: KeyPath<NodeInfoEntity, T?>
 	let node: NodeInfoEntity?
+	/// Loads a remote radio's settings. The connected radio's load through `loadsConnectedConfig`.
 	let onAppear: () -> Void
 
 	var body: some View {
-		if node != nil && node?.metadata == nil && node?.num ?? 0 != accessoryManager.activeDeviceNum ?? 0 {
-			Text("There has been no response to a request for device metadata via PKC admin for this node.")
-				.font(.callout)
-				.foregroundColor(.orange)
-
-		} else if node != nil && node?.num ?? 0 != accessoryManager.activeDeviceNum ?? 0 {
-			// Let users know what is going on if they are using remote admin and don't have the config yet
-			let expiration = node?.sessionExpiration ?? Date()
-			if node?[keyPath: config] == nil  || expiration < node?.sessionExpiration ?? Date() {
-				Text("\(title) config data was requested via PKC admin but no response has been returned from the remote node.")
-					.font(.callout)
-					.foregroundColor(.orange)
-			} else {
-				Text("Remote administration for: \(node?.user?.localLongName ?? "Unknown")")
-					.onFirstAppear(onAppear)
-					.font(.title3)
+		if let node {
+			if node.num != accessoryManager.activeDeviceNum ?? 0 {
+				let name = node.user?.localLongName ?? String(localized: "Unknown")
+				if node.metadata == nil {
+					notice("\(name) hasn't answered yet. It may be out of range, or it may not accept changes from your radio.")
+				} else if node[keyPath: config] == nil {
+					notice("Waiting for \(name) to send these settings.")
+				} else {
+					Text("Changing settings on \(name)")
+						.onFirstAppear(onAppear)
+				}
 			}
-		} else if node != nil && node?.num ?? 0 == accessoryManager.activeDeviceNum ?? -1 {
-			Text("Configuration for: \(node?.user?.localLongName ?? "Unknown")")
-				.onFirstAppear(onAppear)
 		} else {
-			Text("Please connect to a radio to configure settings.")
-				.font(.callout)
-				.foregroundColor(.orange)
+			notice("Connect your radio to change these.")
+		}
+	}
+
+	private func notice(_ text: LocalizedStringKey) -> some View {
+		Text(text)
+			.font(.callout)
+			.foregroundStyle(AltColor.textSecondary)
+	}
+}
+
+extension View {
+	/// Runs `action` once, when `node` is the connected radio.
+	func loadsConnectedConfig(of node: NodeInfoEntity?, perform action: @escaping () -> Void) -> some View {
+		modifier(ConnectedConfigLoader(node: node, action: action))
+	}
+}
+
+private struct ConnectedConfigLoader: ViewModifier {
+	@EnvironmentObject private var accessoryManager: AccessoryManager
+	@State private var hasLoaded = false
+	let node: NodeInfoEntity?
+	let action: () -> Void
+
+	func body(content: Content) -> some View {
+		content.onChange(of: node != nil && node?.num == accessoryManager.activeDeviceNum, initial: true) { _, isConnected in
+			guard isConnected, !hasLoaded else { return }
+			hasLoaded = true
+			action()
 		}
 	}
 }

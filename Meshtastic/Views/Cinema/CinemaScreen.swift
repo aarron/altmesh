@@ -196,7 +196,6 @@ struct CinemaScreen: View {
 					CinemaScreenGate()
 				} else {
 					content(for: section, router: router)
-						.trackScreen(section.tab.screenName)
 						.id(section)
 				}
 			}
@@ -242,11 +241,7 @@ struct CinemaScreen: View {
 	private func content(for section: CinemaSection, router: Router) -> some View {
 		switch section {
 		case .messages:
-			Messages(
-				router: router,
-				unreadChannelMessages: $appState.unreadChannelMessages,
-				unreadDirectMessages: $appState.unreadDirectMessages
-			)
+			Messages(router: router)
 		case .nodes:
 			NodeList()
 		case .map:
@@ -254,7 +249,7 @@ struct CinemaScreen: View {
 		case .settings:
 			Settings()
 		case .connect:
-			Connect(router: router)
+			Settings()
 		}
 	}
 }

@@ -83,8 +83,8 @@ private struct DocWebView: UIViewRepresentable {
 				return .cancel
 			}
 
-			if url.scheme == "meshtastic" {
-				await UIApplication.shared.open(url)
+			if AppLink.handles(url) {
+				await UIApplication.shared.open(AppLink.own(url))
 				return .cancel
 			}
 
@@ -260,7 +260,6 @@ struct AskChirpyToolbar: ViewModifier {
 			.hostedSheet(isPresented: $isAIPresented) {
 				if #available(iOS 26, *) {
 					AIDocAssistantView()
-						.trackScreen(.askChirpy)
 				}
 			}
 	}

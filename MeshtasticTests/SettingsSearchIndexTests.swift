@@ -286,7 +286,7 @@ struct SettingsSearchCatalogueTests {
 			.appSettings, .about, .routes, .routeRecorder, .appFiles,
 			.localMeshDiscovery, .firmwareUpdates, .helpDocs,
 			.debugLogs, .traceRoutes, .backupManagement, .coreDataBrowser,
-			.deviceLinks, .tools
+			.tools
 		]
 		// A control that only shows while a radio is connected, on an otherwise offline screen.
 		let needsRadio: Set<String> = [
@@ -307,7 +307,7 @@ struct SettingsSearchCatalogueTests {
 			.about, .helpDocs, .appSettings, .localMeshDiscovery, .routes,
 			.routeRecorder, .firmwareUpdates, .channels, .shareQRCode, .user,
 			.tak, .ringtone, .debugLogs, .traceRoutes, .backupManagement,
-			.coreDataBrowser, .deviceLinks, .appFiles, .tools
+			.coreDataBrowser, .appFiles, .tools
 		]
 		let indexed = Set(SettingsSearchCatalogue.entries.map(\.destination))
 		#expect(
@@ -334,7 +334,7 @@ struct SettingsSearchCatalogueTests {
 	@Test("Developers screens are hidden on a build that does not show them")
 	func developerScreensAreBuildGated() throws {
 		let developerScreens: Set<SettingsNavigationState> = [
-			.backupManagement, .coreDataBrowser, .deviceLinks, .appFiles, .tools
+			.backupManagement, .coreDataBrowser, .appFiles, .tools
 		]
 		for entry in SettingsSearchCatalogue.entries where developerScreens.contains(entry.destination) {
 			#expect(entry.requiresDeveloperBuild, "\(entry.id) is in the Developers section")

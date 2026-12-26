@@ -83,7 +83,7 @@ struct PowerConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.savePowerConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Power Config")
+		.navigationTitle("Power")
 		.onFirstAppear(resolveArchitecture)
 	}
 
@@ -167,7 +167,7 @@ private struct ADCOverrideField: View {
 				TextField("Multiplier", value: $typed, format: .number)
 					.multilineTextAlignment(.trailing)
 					.keyboardType(.decimalPad)
-					.foregroundColor(.gray)
+					.foregroundStyle(AltColor.textSecondary)
 					.onChange(of: typed) { _, new in
 						// Only a positive multiplier makes sense; anything else reverts.
 						if new > 0 { multiplier = new } else { typed = multiplier }

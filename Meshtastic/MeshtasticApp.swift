@@ -6,11 +6,6 @@ import OSLog
 import TipKit
 import MeshtasticProtobufs
 import WatchConnectivity
-import DatadogCore
-import DatadogCrashReporting
-import DatadogRUM
-import DatadogTrace
-import DatadogLogs
 
 @main
 struct MeshtasticAppleApp: App {
@@ -42,6 +37,7 @@ struct MeshtasticAppleApp: App {
 		!isRunningTests && !isChirpyOTADemo
 	}
 	init() {
+		AltAppearance.apply()
 
 		let persistenceController: PersistenceController? = Self.shouldInitializeAppServices ? PersistenceController.shared : nil
 #if DEBUG
@@ -58,54 +54,6 @@ struct MeshtasticAppleApp: App {
 #if os(visionOS)
 		SpatialLookout.migrateEighthTurns()
 #endif
-
-		if Self.shouldInitializeAppServices {
-			// Initialize Datadog
-			// RUM Client Tokens are NOT secret
-			let appID = "79fe92a9-74c9-4c8f-ba63-6308384ecfa9"
-			let clientToken = "pub4427bea20dbdb08a6af68034de22cd3b"
-			var environment = "AppStore"
-
-#if DEBUG
-			environment = "Local"
-#else
-			if Bundle.main.isTestFlight {
-				environment = "TestFlight"
-			}
-#endif
-
-			Datadog.initialize(
-				with: Datadog.Configuration(
-					clientToken: clientToken,
-					env: environment,
-					site: .us5
-				),
-				trackingConsent: UserDefaults.usageDataAndCrashReporting ? .granted : .notGranted
-			)
-			DatadogCrashReporting.CrashReporting.enable()
-			Logs.enable()
-			Trace.enable(
-				with: Trace.Configuration(
-					sampleRate: 20, networkInfoEnabled: true
-				)
-			)
-
-			var rumConfig = RUM.Configuration(
-				applicationID: appID,
-				swiftUIViewsPredicate: MeshtasticSwiftUIViewsPredicate(),
-				swiftUIActionsPredicate: DefaultSwiftUIRUMActionsPredicate(isLegacyDetectionEnabled: true),
-				trackBackgroundEvents: true
-			)
-			// Disable expensive continuous monitoring to reduce idle CPU (~15% savings)
-			rumConfig.longTaskThreshold = nil  // Disables LongTaskObserver CFRunLoop hook
-			rumConfig.vitalsUpdateFrequency = nil    // Disables VitalRefreshRateReader display link
-			// Report main-thread hangs over 2s as RUM errors with stacks. Unlike the long-task
-			// observer this is a lightweight watchdog thread, and without it hang reports are
-			// invisible — users report them by word of mouth and Datadog shows nothing.
-			rumConfig.appHangThreshold = 2
-			RUM.enable(with: rumConfig)
-
-		}
 
 		accessoryManager = AccessoryManager.shared
 		accessoryManager.appState = appState
@@ -308,11 +256,6 @@ struct MeshtasticAppleApp: App {
 			if Self.isRunningTests {
 				Color.clear
 			} else if Self.isChirpyOTADemo {
-				// Kept out of the release build's view type on purpose, not just behind a flag
-				// that is false there: the automatic RUM view naming reflects over these
-				// branches, and this type — which can never be on screen in release — was
-				// being reported as the view for everything that happened at the app root.
-				// See `trackScreen`.
 				#if DEBUG
 				FirmwareUpdateGameDemoHost()
 				#endif

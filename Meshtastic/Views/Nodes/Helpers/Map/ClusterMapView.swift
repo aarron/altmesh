@@ -247,7 +247,7 @@ struct ClusterMapCameraCommand: Equatable {
 ///
 /// ```swift
 /// ClusterMapView(items: nodes, region: $region, clustering: true, tilesURL: topoURL) { node in
-///     AnimatedNodePin(nodeColor: node.color, shortName: node.short, … )
+///     MapTagView(text: node.short, isOnline: node.isOnline)
 /// } clusterContent: { count in
 ///     ClusterBadge(count: count)
 /// }
@@ -1448,13 +1448,13 @@ struct ClusterBadge: View {
 
 	var body: some View {
 		Text("\(count)")
-			.font(.system(size: 15, weight: .bold, design: .rounded))
-			.foregroundStyle(.white)
+			.font(.system(size: 15, weight: .semibold, design: .monospaced))
+			.foregroundStyle(AltColor.onAccent)
 			.padding(8)
 			.frame(minWidth: 34, minHeight: 34)
 			.background(
-				Circle().fill(Color.accentFill)
-					.overlay(Circle().stroke(.white.opacity(0.9), lineWidth: 2))
+				Circle().fill(AltColor.accent)
+					.overlay(Circle().stroke(AltColor.surface, lineWidth: 2))
 			)
 			.shadow(color: .black.opacity(0.25), radius: 2, y: 1)
 	}

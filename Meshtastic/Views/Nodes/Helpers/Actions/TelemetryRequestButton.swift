@@ -174,8 +174,8 @@ private struct LocalStatsRequestMethodSheet: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			List {
-				Section("Send local stats request") {
+			AltList {
+				Section(header: SectionTitle("Send local stats request")) {
 					Text("Choose the encryption method for this request to \(nodeName).")
 						.foregroundStyle(.secondary)
 				}

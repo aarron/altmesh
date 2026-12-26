@@ -35,7 +35,7 @@ final class PacketStreamModel: ObservableObject {
 	private let pollIntervalNanos: UInt64 = 1_000_000_000
 
 	private let meshCategory = "🕸️ Mesh"
-	private let subsystem = Bundle.main.bundleIdentifier ?? "gvh.MeshtasticClient"
+	private let subsystem = Bundle.main.bundleIdentifier ?? "com.aarronwalter.altmesh"
 
 	// MARK: - State
 

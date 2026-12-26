@@ -27,7 +27,6 @@ struct ShowcaseSpace: View {
 	@State private var scene = ShowcaseSceneController()
 	/// The grab bar under the control panel; the panel rides on it.
 	@State private var controlsGrabber = Self.makeControlsGrabber()
-	@Query(sort: [SortDescriptor(\DeviceLinkEntity.shortCode)]) private var deviceLinks: [DeviceLinkEntity]
 
 	static let refreshInterval: Duration = .seconds(5)
 	static let showsCardOnGrab = false
@@ -94,7 +93,7 @@ struct ShowcaseSpace: View {
 			}
 			if let id = scene.selectedItem, let item = scene.displays.items.first(where: { $0.id == id }) {
 				Attachment(id: Attachments.itemCard) {
-					ShowcaseModelCard(item: item, links: links(for: item)) {
+					ShowcaseModelCard(item: item) {
 						scene.selectedItem = nil
 					}
 				}
@@ -164,7 +163,6 @@ struct ShowcaseSpace: View {
 				Task { await dismissImmersiveSpace() }
 			}
 		}
-		.trackScreen(.showcase)
 	}
 
 	private enum Attachments {
@@ -256,26 +254,9 @@ struct ShowcaseSpace: View {
 		card.isEnabled = true
 	}
 
-	/// Where to buy the model's devices: the maker's own links first, then shops that ship to the
-	/// viewer's region, as on a node's detail screen.
-	private func links(for item: ShowcaseItem) -> [ShowcaseModelCard.Link] {
-		let region = Locale.current.region?.identifier ?? ""
-		return deviceLinks
-			.filter { link in item.targets.contains { link.isVisible(forTarget: $0, userRegion: region) } }
-			.sorted { lhs, rhs in
-				if lhs.isMarketplace != rhs.isMarketplace { return !lhs.isMarketplace }
-				return (lhs.linkDescription ?? lhs.shortCode) < (rhs.linkDescription ?? rhs.shortCode)
-			}
-			.compactMap { link in
-				URL(string: "https://msh.to/\(link.shortCode)").map {
-					ShowcaseModelCard.Link(id: link.shortCode, title: link.linkDescription ?? link.shortCode, isVendor: link.isVendor, url: $0)
-				}
-			}
-	}
-
 	/// Hands the node to the main window, opening one if there is none.
 	private func showInMainWindow(_ nodeNum: Int64) {
-		guard let url = URL(string: "meshtastic:///nodes?nodenum=\(nodeNum)") else { return }
+		guard let url = URL(string: "altmesh:///nodes?nodenum=\(nodeNum)") else { return }
 		appState.pendingRoute = PendingRoute(url: url, bringForward: true)
 		if appState.mainWindowCount == 0 {
 			openWindow(id: MeshtasticAppleApp.mainWindowID)

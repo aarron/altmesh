@@ -30,7 +30,7 @@ struct DiscoverySummaryView: View {
 	@State private var join = BeaconJoinController()
 
 	var body: some View {
-		List {
+		AltList {
 			sessionOverviewSection
 			presetResultsSection
 			beaconsSection
@@ -84,7 +84,7 @@ struct DiscoverySummaryView: View {
 	// MARK: - Session Overview
 
 	private var sessionOverviewSection: some View {
-		Section(header: Text("Session Overview")) {
+		Section(header: SectionTitle("Session Overview")) {
 			LabeledContent("Date", value: session.timestamp.formatted(date: .abbreviated, time: .shortened))
 			LabeledContent("Presets Scanned", value: session.presetsScanned.replacingOccurrences(of: ",", with: ", "))
 			ForEach(session.presetResults, id: \.presetName) { result in
@@ -118,7 +118,7 @@ struct DiscoverySummaryView: View {
 	// MARK: - Per-Preset Results (FR-012)
 
 	private var presetResultsSection: some View {
-		Section(header: Text("Per-Preset Results")) {
+		Section(header: SectionTitle("Per-Preset Results")) {
 			if session.presetResults.isEmpty {
 				Text("No preset data available")
 					.foregroundStyle(.secondary)
@@ -348,7 +348,7 @@ struct DiscoverySummaryView: View {
 	// MARK: - RF Health (T030)
 
 	private var rfHealthSection: some View {
-		Section(header: Text("RF Health")) {
+		Section(header: SectionTitle("RF Health")) {
 			let hasRFData = session.presetResults.contains {
 				$0.packetSuccessRate > 0 || $0.packetFailureRate > 0
 				|| $0.numPacketsTx > 0 || $0.numPacketsRx > 0
@@ -441,7 +441,7 @@ struct DiscoverySummaryView: View {
 	// MARK: - AI Recommendation (T031)
 
 	private var aiRecommendationSection: some View {
-		Section(header: Text("Recommendation")) {
+		Section(header: SectionTitle("Recommendation")) {
 			if isGeneratingAI {
 				HStack {
 					ProgressView()

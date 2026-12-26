@@ -106,3 +106,6 @@ scripts/protoc-gen-configform-swift/.build/
 Config/Local.xcconfig
 
 .translate-catalog.lock/
+
+# Central icons: the license does not allow publishing them. The app uses SF Symbols without them.
+Meshtastic/Views/Design/CentralIcons.xcassets/

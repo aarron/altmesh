@@ -10,7 +10,7 @@ import SwiftUI
 struct ChannelsHelp: View {
 	var body: some View {
 		SheetNavigationStack {
-			List {
+			AltList {
 				Section {
 					HelpItem(
 						symbol: AnyView(

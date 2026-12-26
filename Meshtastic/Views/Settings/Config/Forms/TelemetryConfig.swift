@@ -97,6 +97,6 @@ struct TelemetryConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveTelemetryModuleConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Telemetry Config")
+		.navigationTitle("Telemetry")
 	}
 }

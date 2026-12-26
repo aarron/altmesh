@@ -68,6 +68,6 @@ struct RangeTestConfig: View {
 				}
 			})
 		.disabled(isPrimaryChannelPublic)
-		.navigationTitle("Range Test Config")
+		.navigationTitle("Range test")
 	}
 }

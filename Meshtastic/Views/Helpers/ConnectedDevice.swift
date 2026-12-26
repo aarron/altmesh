@@ -14,7 +14,7 @@ struct ConnectedDevice: View {
 	let mqttDownlinkEnabled: Bool
 	let mqttTopic: String
 	let phoneOnly: Bool
-	let showActivityLights: Bool
+	@Environment(\.openRadio) private var openRadio
 
 	init(
 		deviceConnected: Bool,
@@ -23,8 +23,7 @@ struct ConnectedDevice: View {
 		mqttUplinkEnabled: Bool = false,
 		mqttDownlinkEnabled: Bool = false,
 		mqttTopic: String = "",
-		phoneOnly: Bool = false,
-		showActivityLights: Bool = true
+		phoneOnly: Bool = false
 	) {
 		self.deviceConnected = deviceConnected
 		self.name = name
@@ -33,64 +32,66 @@ struct ConnectedDevice: View {
 		self.mqttDownlinkEnabled = mqttDownlinkEnabled
 		self.mqttTopic = mqttTopic
 		self.phoneOnly = phoneOnly
-		self.showActivityLights = showActivityLights
 	}
 
 	var body: some View {
-		// The bar doesn't always have room for everything: in landscape on the open iPhone Duo the
-		// item gets a narrow slot. Drop the name, then the activity lights, rather than overflow it.
-		ViewThatFits(in: .horizontal) {
-			indicator(showName: true, showLights: showActivityLights)
-			indicator(showName: false, showLights: showActivityLights)
-			indicator(showName: false, showLights: false)
+		if !phoneOnly || UIDevice.current.userInterfaceIdiom == .phone {
+			if let openRadio {
+				Button(action: openRadio) { readout }
+					.buttonStyle(.plain)
+					.accessibilityLabel(spokenStatus)
+					.accessibilityHint(String(localized: "Opens Radio", comment: "VoiceOver hint for the radio status in the bar"))
+			} else {
+				readout
+					.accessibilityElement(children: .ignore)
+					.accessibilityLabel(spokenStatus)
+			}
 		}
-		.if(.os26) { $0.padding(.leading, 5.0) }
 	}
 
-	private func indicator(showName: Bool, showLights: Bool) -> some View {
-		HStack {
-			if showLights {
-				RXTXIndicatorWidget()
-			}
-			if (phoneOnly && UIDevice.current.userInterfaceIdiom == .phone) || !phoneOnly {
-				if deviceConnected {
-					// Create an HStack for connected state with proper accessibility
-					HStack {
-						if mqttUplinkEnabled || mqttDownlinkEnabled {
-							MQTTIcon(connected: mqttProxyConnected, uplink: mqttUplinkEnabled, downlink: mqttDownlinkEnabled, topic: mqttTopic)
-								.accessibilityHidden(true)
-						}
-						Image(systemName: "link.circle.fill")
-							.imageScale(.large)
-							.foregroundColor(.green)
-							.symbolRenderingMode(.hierarchical)
-							.accessibilityHidden(true)
-						if showName {
-							Text(name.addingVariationSelectors)
-								.font(name.isEmoji() ? .title : .callout)
-								.foregroundColor(.gray)
-								.lineLimit(1)
-								.fixedSize()
-								.accessibilityHidden(true)
-						}
-					}
-					.accessibilityElement(children: .ignore)
-					.accessibilityLabel(String(localized: "Connected to Bluetooth device", comment: "VoiceOver label for a connected Bluetooth device") + ", " + name.formatNodeNameForVoiceOver())
-				} else {
-					// Create a container for disconnected state
-					HStack {
-						Image("custom.link.slash")
-							.imageScale(.medium)
-							.foregroundColor(.red)
-							.symbolRenderingMode(.hierarchical)
-							.accessibilityHidden(true)
-					}
-					.accessibilityElement(children: .ignore)
-					.accessibilityLabel(String(localized: "No Bluetooth device connected", comment: "VoiceOver label when no Bluetooth device is connected"))
+	private var readout: some View {
+		// The bar doesn't always have room for everything: in landscape on the open iPhone Duo the
+		// item gets a narrow slot. Drop the name rather than overflow it.
+		ViewThatFits(in: .horizontal) {
+			indicator(showName: true)
+			indicator(showName: false)
+		}
+		.padding(.horizontal, 6)
+		.frame(minWidth: 44, minHeight: 44)
+		.contentShape(Rectangle())
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+	}
+
+	private func indicator(showName: Bool) -> some View {
+		HStack(spacing: 6) {
+			if deviceConnected {
+				if mqttUplinkEnabled || mqttDownlinkEnabled {
+					MQTTIcon(connected: mqttProxyConnected, uplink: mqttUplinkEnabled, downlink: mqttDownlinkEnabled, topic: mqttTopic)
 				}
+				Circle()
+					.fill(AltColor.live)
+					.frame(width: 9, height: 9)
+			} else {
+				// Hollow, so the two states differ by more than color.
+				Circle()
+					.strokeBorder(AltColor.textSecondary, lineWidth: 1.5)
+					.frame(width: 9, height: 9)
+			}
+			// Where the readout opens Radio, the bar under it already says there's no radio.
+			if showName, deviceConnected || openRadio == nil {
+				Text(deviceConnected ? name.addingVariationSelectors : String(localized: "No radio", comment: "Status in the bar when no radio is connected"))
+					.font(.alt(.subheadline, weight: .medium))
+					.foregroundStyle(deviceConnected ? AltColor.text : AltColor.textSecondary)
+					.lineLimit(1)
 			}
 		}
 		.fixedSize()
+	}
+
+	private var spokenStatus: String {
+		deviceConnected
+			? String(localized: "Connected to \(name.formatNodeNameForVoiceOver())", comment: "VoiceOver label for the connected radio in the bar")
+			: String(localized: "No radio connected")
 	}
 }
 
@@ -107,20 +108,4 @@ struct ConnectedDevice: View {
 		ConnectedDevice(deviceConnected: false, name: "MEMO", mqttProxyConnected: false)
 	}
 	.environmentObject(AccessoryManager.shared)
-}
-
-#Preview("Navigation header item") {
-	NavigationView {
-		Text("Connect screen")
-			.navigationTitle("Connect")
-			.toolbar {
-				ToolbarItem(placement: .topBarLeading) {
-					MeshtasticLogo()
-				}
-				ToolbarItem(placement: .topBarTrailing) {
-					ConnectedDevice(deviceConnected: true, name: "MEMO", mqttProxyConnected: false)
-						.environmentObject(AccessoryManager.shared)
-				}
-			}
-	}
 }

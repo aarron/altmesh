@@ -117,7 +117,7 @@ struct MeshContactURL: Sendable {
 			return false
 		}
 
-		if url.scheme?.lowercased() == appScheme {
+		if AppLink.handles(url) {
 			if url.host == nil {
 				return pathSegments == [contactPathSegment]
 			}

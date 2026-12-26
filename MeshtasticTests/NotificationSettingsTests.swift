@@ -281,7 +281,7 @@ struct NotificationSettingsTests {
 		await recorder.waitForNextNotification()
 		#expect(recorder.notifications.count == 1)
 		#expect(recorder.notifications.first?.target == "map")
-		#expect(recorder.notifications.first?.path == "meshtastic:///map?waypointid=\(waypointId)")
+		#expect(recorder.notifications.first?.path == "altmesh:///map?waypointid=\(waypointId)")
 	}
 
 	// MARK: - Defaults

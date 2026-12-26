@@ -16,16 +16,6 @@ import SwiftData
 enum RadioSetupStep: Hashable, CaseIterable {
 	case intro, region, preset, name, beacons, done
 
-	var screenName: ScreenName {
-		switch self {
-		case .intro: .radioSetupIntro
-		case .region: .radioSetupRegion
-		case .preset: .radioSetupPreset
-		case .name: .radioSetupName
-		case .beacons: .radioSetupBeacons
-		case .done: .radioSetupDone
-		}
-	}
 }
 
 @MainActor @Observable

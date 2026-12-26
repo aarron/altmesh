@@ -34,7 +34,7 @@ struct LogDetail: View {
 				Divider()
 				HStack(alignment: .top) {
 					VStack(alignment: .leading) {
-						List {
+						AltList {
 							/// Time
 							Label {
 								HStack {

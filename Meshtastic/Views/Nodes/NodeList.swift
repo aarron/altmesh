@@ -15,7 +15,6 @@ struct NodeList: View {
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@EnvironmentObject var accessoryManager: AccessoryManager
 	@EnvironmentObject var router: Router
-	@AppStorage("nodeListDensity") private var nodeListDensity: NodeListDensity = .standard
 	@State private var isPresentingTraceRouteSentAlert = false
 	@State private var isPresentingPositionSentAlert = false
 	@State private var isPresentingPositionFailedAlert = false
@@ -29,7 +28,6 @@ struct NodeList: View {
 	@State private var meshViewNode: NodeInfoEntity?
 	@EnvironmentObject private var filters: NodeFilterParameters
 	@State var isEditingFilters = false
-	@State private var showingHelp = false
 	@SceneStorage("selectedDetailView") var selectedDetailView: String?
 
 	var connectedNode: NodeInfoEntity? {
@@ -80,7 +78,6 @@ struct NodeList: View {
 			LocalStatsLog(node: node)
 		} else {
 			NodeDetail(node: node, nodeNum: nodeNum)
-				.trackScreen(.nodeDetail)
 		}
 	}
 
@@ -156,7 +153,6 @@ struct NodeList: View {
 			nodeForDisplayNameEdit: $nodeForDisplayNameEdit,
 			nodeForStatusMessageEdit: $nodeForStatusMessageEdit,
 			meshViewNode: $meshViewNode,
-			nodeListDensity: $nodeListDensity,
 			selectedNodeNum: $router.selectedNodeNum
 		)
 		.hostedSheet(isPresented: $isEditingFilters) {
@@ -164,62 +160,17 @@ struct NodeList: View {
 				filters: filters
 			)
 		}
-		.hostedSheet(isPresented: $showingHelp) {
-			NodeListHelp()
-		}
-		.safeAreaInset(edge: .top) {
-			// Shown after the radio's LoRa settings move it to a different channel. A banner rather
-			// than an alert on the settings screen: a LoRa write reboots the radio, so anything modal
-			// at save time competes with the reconnect, and this needs to survive being missed.
-			UnheardNodesBanner()
-		}
-		.safeAreaInset(edge: .bottom, alignment: .leading) {
-			HStack {
-				Button(action: {
-					withAnimation {
-						showingHelp = !showingHelp
-					}
-				}) {
-					Image(systemName: !showingHelp ? "questionmark.circle" : "questionmark.circle.fill")
-						.padding(.vertical, 5)
-				}
-				.tint(Color(UIColor.secondarySystemBackground))
-				.foregroundColor(.accentColor)
-				.buttonStyle(.borderedProminent)
-				.accessibilityLabel(showingHelp ? String(localized: "Hide help", comment: "VoiceOver label for the help toggle button when help is showing") : String(localized: "Show help", comment: "VoiceOver label for the help toggle button when help is hidden"))
-				Spacer()
-				if filters.isFiltering {
-					Button(action: {
-						withAnimation {
-							filters.reset()
-						}
-					}) {
-						Image(systemName: "arrow.counterclockwise.circle")
-							.padding(.vertical, 5)
-					}
-					.tint(Color(UIColor.secondarySystemBackground))
-					.foregroundColor(.accentColor)
-					.buttonStyle(.borderedProminent)
-					.accessibilityLabel(String(localized: "Reset node filters", comment: "VoiceOver label for the reset node filters button"))
-					.accessibilityHint(String(localized: "Clears all active node filters.", comment: "VoiceOver hint for the reset node filters button"))
-				}
-				Button(action: {
-					withAnimation {
-						isEditingFilters = !isEditingFilters
-					}
-				}) {
-					Image(systemName: filters.isFiltering ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-						.padding(.vertical, 5)
-				}
-				.tint(Color(UIColor.secondarySystemBackground))
-				.foregroundColor(.accentColor)
-				.buttonStyle(.borderedProminent)
-				.accessibilityLabel(isEditingFilters ? String(localized: "Hide node filters", comment: "VoiceOver label for the node filter toggle button when filters are showing") : String(localized: "Show node filters", comment: "VoiceOver label for the node filter toggle button when filters are hidden"))
+		.safeAreaInset(edge: .top, spacing: 0) {
+			VStack(spacing: 0) {
+				ConnectionBar()
+				FilterNotice(filters: filters)
+				// Shown after the radio's LoRa settings move it to a different channel. A banner rather
+				// than an alert on the settings screen: a LoRa write reboots the radio, so anything modal
+				// at save time competes with the reconnect, and this needs to survive being missed.
+				UnheardNodesBanner()
 			}
-			.controlSize(.regular)
-			.padding(5)
 		}
-		.searchable(text: $filters.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find a node")
+		.searchable(text: $filters.searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search nodes")
 		.autocorrectionDisabled(true)
 		.dismissesKeyboardOnScroll()
 		.listStyle(.plain)
@@ -266,7 +217,15 @@ struct NodeList: View {
 		.navigationSplitViewColumnWidth(min: 100, ideal: 300, max: .infinity)
 		.toolbar {
 			ToolbarItem(placement: .topBarLeading) {
-				MeshtasticLogo()
+				Button {
+					isEditingFilters = true
+				} label: {
+					AltIconView(.filter)
+				}
+				.accessibilityLabel(String(localized: "Show node filters", comment: "VoiceOver label for the node filter toggle button when filters are hidden"))
+			}
+			ToolbarItem(placement: .principal) {
+				NodesViewSwitch()
 			}
 			ToolbarItem(placement: .topBarTrailing) {
 				ConnectedDevice(
@@ -274,7 +233,6 @@ struct NodeList: View {
 					name: accessoryManager.activeConnection?.device.shortName ?? "?",
 					phoneOnly: true
 				)
-				.accessibilityElement(children: .contain)
 			}
 		}
 	}
@@ -319,6 +277,8 @@ private struct FilteredNodeList: View {
 	/// cadence (see `.task`) instead of in `body`, so the full-node-set scan in `displayNodes`
 	/// doesn't run on every SwiftData write — which pegged the CPU on reconnect with a large DB.
 	@State private var displayedNodes: [NodeListEntry] = []
+	/// True after the first fetch, so an empty list isn't called empty before it has been read.
+	@State private var hasLoaded = false
 	/// Kept in view state so a controller swap invalidates this task until SwiftUI remounts the
 	/// list against the new root `.modelContainer` and `databaseResetID`.
 	@State private var boundContainerGeneration = PersistenceController.shared.containerGeneration
@@ -330,7 +290,6 @@ private struct FilteredNodeList: View {
 	@Binding var nodeForDisplayNameEdit: NodeInfoEntity?
 	@Binding var nodeForStatusMessageEdit: NodeInfoEntity?
 	@Binding var meshViewNode: NodeInfoEntity?
-	@Binding var nodeListDensity: NodeListDensity
 	@Binding var selectedNodeNum: Int64?
 	var filters: NodeFilterParameters
 
@@ -343,7 +302,6 @@ private struct FilteredNodeList: View {
 		nodeForDisplayNameEdit: Binding<NodeInfoEntity?>,
 		nodeForStatusMessageEdit: Binding<NodeInfoEntity?>,
 		meshViewNode: Binding<NodeInfoEntity?>,
-		nodeListDensity: Binding<NodeListDensity>,
 		selectedNodeNum: Binding<Int64?>
 	) {
 		self.filters = withFilters
@@ -354,7 +312,6 @@ private struct FilteredNodeList: View {
 		self._nodeForDisplayNameEdit = nodeForDisplayNameEdit
 		self._nodeForStatusMessageEdit = nodeForStatusMessageEdit
 		self._meshViewNode = meshViewNode
-		self._nodeListDensity = nodeListDensity
 		self._selectedNodeNum = selectedNodeNum
 	}
 
@@ -461,20 +418,16 @@ private struct FilteredNodeList: View {
 			// persisted property in that window traps (the NodeListItem SIGTRAP family).
 			if entry.node.modelContext != nil && !entry.node.isDeleted {
 				NavigationLink(value: entry.id) {
-					switch nodeListDensity {
-					case .compact:
-						NodeListItemCompact(
-							node: entry.node,
-							isDirectlyConnected: entry.id == accessoryManager.activeDeviceNum,
-							connectedNode: accessoryManager.activeConnection?.device.num ?? -1)
-					case .standard:
-						NodeListItem(
-							node: entry.node,
-							isDirectlyConnected: entry.id == accessoryManager.activeDeviceNum,
-							connectedNode: accessoryManager.activeConnection?.device.num ?? -1
-						)
-					}
+					NodeRow(
+						node: entry.node,
+						isOwnRadio: entry.id == accessoryManager.activeDeviceNum,
+						isSelected: entry.id == selectedNodeNum
+					)
 				}
+				.listRowBackground(entry.id == selectedNodeNum ? AltColor.selected : AltColor.background)
+				.listRowSeparatorTint(AltColor.line)
+				.listRowSeparator(.hidden, edges: .top)
+				.alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
 				.contextMenu {
 					contextMenuActions(
 						node: entry.node,
@@ -492,7 +445,22 @@ private struct FilteredNodeList: View {
 					.accessibilityHidden(true)
 			}
 		}
-		.navigationTitle(String.localizedStringWithFormat("Nodes (%@)".localized, String(displayedNodes.count)))
+		.altScreen()
+		.overlay {
+			if displayedNodes.isEmpty, hasLoaded {
+				if filters.isFiltering || !filters.searchText.isEmpty {
+					ContentUnavailableView.search
+				} else {
+					ContentUnavailableView {
+						Text("No nodes yet").font(.alt(.title3, weight: .semibold))
+					} description: {
+						Text("Nodes appear here as your radio hears them. That can take a few minutes.")
+					}
+				}
+			}
+		}
+		.navigationTitle("Nodes")
+		.navigationBarTitleDisplayMode(.inline)
 		.task(id: router.selectedTab) {
 			// Recompute the displayed list on a gentle cadence instead of inside `body`.
 			// During live ingestion every packet writes to SwiftData; running displayNodes
@@ -523,6 +491,7 @@ private struct FilteredNodeList: View {
 		let allNodes = (try? context.fetch(makeNodeFetchDescriptor())) ?? []
 		replaceDisplayedNodesIfNeeded(with: displayNodes(from: allNodes, activeNodeNum: accessoryManager.activeDeviceNum))
 		router.updateNodeIndex(from: allNodes)
+		if !hasLoaded { hasLoaded = true }
 	}
 
 	/// Drops entries whose backing node has been deleted, without the full fetch/sort of a
@@ -544,9 +513,7 @@ private struct FilteredNodeList: View {
 		// Message first: it's the most common reason to open this menu on someone else's node (design#171).
 		if let connectedNode, connectedNode.num != node.num, node.user?.showsDirectMessageAction == true {
 			Button(action: {
-				if let url = URL(string: "meshtastic:///messages?userNum=\(node.num)") {
-					UIApplication.shared.open(url)
-				}
+				router.openConversation(withNode: node.num)
 			}) {
 				Label("Message", systemImage: "message")
 			}
@@ -758,5 +725,30 @@ fileprivate extension NodeFilterParameters {
 		}
 
 		return true
+	}
+}
+
+/// Says that filters are hiding nodes, with a way to clear them.
+private struct FilterNotice: View {
+	@ObservedObject var filters: NodeFilterParameters
+
+	var body: some View {
+		if filters.isFiltering {
+			HStack(spacing: 12) {
+				Text("Filters are hiding some nodes")
+				Spacer(minLength: 8)
+				Button("Clear") {
+					withAnimation { filters.reset() }
+				}
+				.buttonStyle(KeyButtonStyle())
+				.accessibilityHint(String(localized: "Clears all active node filters.", comment: "VoiceOver hint for the reset node filters button"))
+			}
+			.font(.alt(.footnote))
+			.foregroundStyle(AltColor.text)
+			.padding(.horizontal, 16)
+			.padding(.vertical, 6)
+			.background(AltColor.surface)
+			.overlay(alignment: .bottom) { AltColor.line.frame(height: 1) }
+		}
 	}
 }

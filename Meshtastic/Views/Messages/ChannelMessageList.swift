@@ -370,7 +370,7 @@ struct ChannelMessageList: View {
 					.foregroundColor(.onSurfaceVariant)
 					.frame(maxWidth: .infinity, alignment: .leading)
 					.padding()
-					.background(Color(UIColor.secondarySystemBackground))
+					.background(AltColor.surface)
 			} else {
 				TextMessageField(
 					destination: .channel(channel),
@@ -390,8 +390,9 @@ struct ChannelMessageList: View {
 			}
 		}
 		}
+		.background(AltColor.background.ignoresSafeArea())
 		.navigationBarTitleDisplayMode(.inline)
-		.searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find in conversation")
+		.searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Find in conversation")
 		.autocorrectionDisabled()
 		.task(id: searchQuery) { await debouncedSearch() }
 		.toolbar {
@@ -401,13 +402,14 @@ struct ChannelMessageList: View {
 						Image(systemName: "archivebox")
 							.accessibilityHidden(true)
 						VStack(alignment: .leading, spacing: 0) {
-							Text(String(channel.name ?? "Unknown")).font(.headline)
+							Text(String(channel.name ?? "Unknown")).font(.alt(.headline, weight: .semibold))
 							Text("Archived").font(.caption).foregroundColor(.onSurfaceVariant)
 						}
 						.accessibilityElement(children: .combine)
 					} else {
-						CircleText(text: String(channel.index), color: .accentFill, circleSize: 44).fixedSize()
-						Text(String(channel.name ?? "Unknown")).font(.headline)
+						Text(ConversationStore.title(of: channel))
+							.font(.alt(.headline, weight: .semibold))
+							.lineLimit(1)
 					}
 				}
 			}

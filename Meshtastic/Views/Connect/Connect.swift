@@ -13,24 +13,52 @@ import CoreBluetooth
 import MeshtasticProtobufs
 import OSLog
 
-struct Connect: View {
+/// Reads of the connected node that are safe after the store it came from is gone.
+enum Connect {
+	/// Returns `node` only while it is still a live SwiftData object (`modelContext != nil`),
+	/// otherwise nil. Reading attributes on a faulted/detached `@Model` traps, so callers gate
+	/// every read through this. Static + value-in/value-out so it can be unit-tested directly.
+	static func liveNode(_ node: NodeInfoEntity?) -> NodeInfoEntity? {
+		guard let node, node.modelContext != nil, !node.isDeleted else { return nil }
+		return node
+	}
+
+	/// The user a shutdown should be sent to, or nil when the shutdown must be safely skipped.
+	///
+	/// Resolved at confirm time — never captured ahead of the dialog — so a faulted/detached
+	/// `@Model` is gated by `liveNode` rather than trapping (the #2006 crash class). It also
+	/// verifies the live node still matches `expectedNum`, the identity captured when the menu was
+	/// opened: the dialog deliberately survives connection changes, so without this check a radio
+	/// switch between the long-press and tapping "Shutdown Node?" would shut down the newly
+	/// connected node instead of the one the user chose.
+	static func shutdownTarget(for node: NodeInfoEntity?, expectedNum: Int64?) -> UserEntity? {
+		guard let expectedNum, let live = liveNode(node), live.num == expectedNum else { return nil }
+		return live.user
+	}
+}
+
+/// The list on Radio: the connected radio, or the ones nearby, above the settings rows it's given.
+/// Settings owns the navigation stack around it.
+struct RadioList<Rows: View>: View {
 	
 	@Environment(\.modelContext) private var context
 	@EnvironmentObject var accessoryManager: AccessoryManager
 	@EnvironmentObject var lockdown: LockdownCoordinator
 	@Environment(\.openURL) private var openURL
-	@State var router: Router
-	@State var node: NodeInfoEntity?
+	@EnvironmentObject private var router: Router
+	/// Searching settings replaces everything above the rows with the results.
+	let isSearching: Bool
+	@ViewBuilder let rows: () -> Rows
+	@State private var node: NodeInfoEntity?
+	/// From the radio's last telemetry, for when it hasn't reported its battery since connecting.
+	@State private var battery: Int32?
 	@State private var firmwareUpdateNotice: FirmwareUpdateNotice?
 	/// The update started from the Connect notice. Kept apart from the notice, which clears when
 	/// the radio disconnects; the update disconnects it on purpose and the sheet has to stay up.
 	@State private var firmwareUpdatePlan: FirmwareUpdatePlan?
-	@State var showSecurityVersionNag = false
-	@ObservedObject private var liveActivities = MeshLiveActivityManager.shared
-#if os(iOS) && !targetEnvironment(macCatalyst)
-	@ObservedObject private var widgetInventory = WidgetInventory.shared
-#endif
-	@ObservedObject var manualConnections = ManualConnectionList.shared
+	@State private var restoreRequest: RestoreRequest?
+	@State private var showSecurityVersionNag = false
+	@ObservedObject private var manualConnections = ManualConnectionList.shared
 	@ObservedObject private var nymeaProvisioning = NymeaProvisioningManager.shared
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(\.eventFirmwarePresentation) private var eventPresentation
@@ -39,9 +67,9 @@ struct Connect: View {
 	@State private var pendingNymeaDevice: NymeaDiscoveredDevice?
 	@State private var isSwitchingRadio = false
 	@State private var showingSwitchFailure = false
+	@State private var showingSwitchRadio = false
 	@State private var showingShutdownConfirm = false
 	@State private var showingShareContactQR = false
-	@State private var showingWidgetsSheet = false
 	/// The connected node as a plain protobuf value, copied when the share menu item is tapped.
 	/// The sheet outlives the row it was opened from, and reading a faulted @Model after a
 	/// reconnect traps, so nothing SwiftData-backed is held here.
@@ -49,11 +77,6 @@ struct Connect: View {
 	/// Stable identity of the node whose context menu opened the shutdown dialog, captured at tap
 	/// time so the confirmation can't drift to a different node if the connection changes first.
 	@State private var pendingShutdownNodeNum: Int64?
-	/// All cached event-firmware editions, kept live via `@Query` so branding data
-	/// refreshes automatically once the bundled seed or a later background API refresh populates
-	/// or updates a row, with no manual re-fetch wiring on connect or appear.
-	@Query private var eventFirmwareEditions: [EventFirmwareEntity]
-
 	private var sortedAvailableDevices: [Device] {
 		accessoryManager.devices.sorted { lhs, rhs in
 			let preferredId = UserDefaults.preferredPeripheralId
@@ -100,327 +123,24 @@ struct Connect: View {
 		accessoryManager.connectedLoRaRegionCode == RegionCodes.unset.rawValue
 	}
 
-	/// Returns `node` only while it is still a live SwiftData object (`modelContext != nil`),
-	/// otherwise nil. Reading attributes on a faulted/detached `@Model` traps, so callers gate
-	/// every read through this. Static + value-in/value-out so it can be unit-tested directly.
-	static func liveNode(_ node: NodeInfoEntity?) -> NodeInfoEntity? {
-		guard let node, node.modelContext != nil, !node.isDeleted else { return nil }
-		return node
-	}
-
-	/// The user a shutdown should be sent to, or nil when the shutdown must be safely skipped.
-	///
-	/// Resolved at confirm time — never captured ahead of the dialog — so a faulted/detached
-	/// `@Model` is gated by `liveNode` rather than trapping (the #2006 crash class). It also
-	/// verifies the live node still matches `expectedNum`, the identity captured when the menu was
-	/// opened: the dialog deliberately survives connection changes, so without this check a radio
-	/// switch between the long-press and tapping "Shutdown Node?" would shut down the newly
-	/// connected node instead of the one the user chose.
-	static func shutdownTarget(for node: NodeInfoEntity?, expectedNum: Int64?) -> UserEntity? {
-		guard let expectedNum, let live = liveNode(node), live.num == expectedNum else { return nil }
-		return live.user
-	}
-
-	/// Widgets don't need a radio; a running Live Activity keeps the row even under lockdown,
-	/// so it can always be stopped.
-	@ViewBuilder
-	private var widgetsSection: some View {
-#if os(iOS) && !targetEnvironment(macCatalyst)
-		if liveActivities.currentMode != nil || !lockdown.isBlockingSession {
-			WidgetsSection(liveActivities: liveActivities, inventory: widgetInventory) {
-				showingWidgetsSheet = true
-			}
-		}
-#endif
-	}
-
 	var body: some View {
-		NavigationStack {
-			List {
+			AltList {
+				if !isSearching {
 					Section {
 						// One row whatever the connection state. Each part used to be its own row, and the
 						// rows came and went independently while connecting, which could leave the list's
 						// row count out of step with UIKit's and crash (#3196).
-						VStack(alignment: .leading, spacing: 12) {
-						if let connectedDevice = accessoryManager.activeConnection?.device,
-						   accessoryManager.isConnected || accessoryManager.isConnecting {
-							VStack(alignment: .leading) {
-								HStack {
-									VStack(alignment: .center) {
-										CircleText(text: safeNode?.user?.shortName?.addingVariationSelectors ?? "?", color: Color(UIColor(hex: UInt32(safeNode?.num ?? 0))), circleSize: 90)
-											.padding(.trailing, 5)
-										if let batteryLevel = safeNode?.batteryLevel, batteryLevel > 0 {
-											BatteryCompact(batteryLevel: batteryLevel, font: .caption, iconFont: .callout, color: .accentColor)
-												.padding(.trailing, 5)
-										}
-									}
-									.padding(.trailing)
-									VStack(alignment: .leading) {
-										if safeNode != nil {
-											HStack {
-												Text((connectedDevice.num.flatMap(NodeDisplayNameStore.displayName(for:)) ?? connectedDevice.longName)?.addingVariationSelectors ?? "Unknown".localized).font(.title2)
-												if connectedDevice.wasRestored {
-													Circle()
-														.fill(Color.gray)
-														.frame(width: 8, height: 8)
-												}
-											}
-										}
-										Text("Connection Name").font(.callout)+Text(": \(connectedDevice.name.addingVariationSelectors)")
-											.font(.callout).foregroundColor(Color.gray)
-										HStack(alignment: .firstTextBaseline) {
-											TransportIcon(transportType: connectedDevice.transportType)
-											if connectedDevice.transportType == .ble {
-												connectedDevice.getSignalStrength().map { SignalStrengthIndicator(signalStrength: $0, width: 5, height: 20) }
-											}
-											Spacer()
-										}
-										.padding(0)
-										if safeNode != nil {
-											Text("Firmware Version").font(.callout)+Text(": \(safeNode?.metadata?.firmwareVersion ?? "Unknown".localized)")
-												.font(.callout).foregroundColor(Color.gray)
-										}
-										if let presetName {
-											// The preset names are a known, short set — the longest `ModemPresets`
-											// renders is "Long Range - Moderate" — so they get one line and shrink
-											// to fit rather than wrapping the row in this narrow column.
-											(Text("Preset").font(.callout)+Text(": \(presetName)")
-												.font(.callout).foregroundColor(Color.gray))
-												.lineLimit(1)
-												.minimumScaleFactor(0.6)
-										}
-										if accessoryManager.firmwareEdition.isEvent {
-											// Event branding lives here, in the Connect device box — never in the
-											// top-left nav logo. When event metadata is available the edition row
-											// becomes the tappable entry to the event info sheet, with the event icon.
-											if let eventPresentation {
-												Button {
-													openEventFirmwareInfo()
-												} label: {
-													VStack(alignment: .leading, spacing: 6) {
-														HStack(spacing: 4) {
-															Text(eventPresentation.info.displayName ?? accessoryManager.firmwareEdition.name)
-																.font(.headline)
-															Image(systemName: "chevron.right")
-																.font(.caption2)
-																.foregroundColor(.gray)
-														}
-														EventFirmwareIcon(
-															edition: eventPresentation.edition,
-															iconURL: eventPresentation.info.iconURL,
-															size: 88
-														)
-													}
-												}
-												.buttonStyle(.plain)
-												.accessibilityLabel(
-													String(
-														localized: "\(eventPresentation.info.displayName ?? eventPresentation.edition.name) event information",
-														comment: "VoiceOver label for the event firmware info entry in the connect box"
-													)
-												)
-											} else {
-												Text("Firmware Edition").font(.callout)
-													+ Text(": \(eventFirmware?.displayName ?? accessoryManager.firmwareEdition.name)")
-													.font(.callout)
-													.foregroundColor(Color.gray)
-											}
-										}
-										switch accessoryManager.state {
-										case .subscribed:
-											Text("Subscribed").font(.callout)
-												.foregroundColor(.green)
-										case .retrievingDatabase(let nodeCount):
-											HStack {
-												Image(systemName: "square.stack.3d.down.forward")
-													.symbolRenderingMode(.multicolor)
-													.symbolEffect(.variableColor.reversing.cumulative, options: .repeat(20).speed(3))
-													.foregroundColor(.teal)
-												if let expectedNodeDBSize = accessoryManager.expectedNodeDBSize {
-													if UIDevice.current.userInterfaceIdiom == .phone {
-														VStack(alignment: .leading, spacing: 2.0) {
-															Text("Retrieving nodes").font(.callout)
-																.foregroundColor(.teal)
-															ProgressView(value: Double(nodeCount), total: Double(expectedNodeDBSize))
-														}
-													} else {
-														// iPad/Mac with more space, show progress bar AFTER the label
-														HStack {
-															Text("Retrieving nodes").font(.callout)
-																.foregroundColor(.teal)
-															ProgressView(value: Double(nodeCount), total: Double(expectedNodeDBSize))
-														}
-													}
-													
-												} else {
-													Text("Retrieving nodes \(nodeCount)").font(.callout)
-														.foregroundColor(.teal)
-												}
-											}
-										case .communicating:
-											HStack {
-												Image(systemName: "square.stack.3d.down.forward")
-													.symbolRenderingMode(.multicolor)
-													.symbolEffect(.variableColor.reversing.cumulative, options: .repeat(20).speed(3))
-													.foregroundColor(.orange)
-												Text("Communicating").font(.callout)
-													.foregroundColor(.orange)
-											}
-											.accessibilityElement(children: .combine)
-										case .retrying(let attempt):
-											HStack {
-												Image(systemName: "square.stack.3d.down.forward")
-													.symbolRenderingMode(.multicolor)
-													.symbolEffect(.variableColor.reversing.cumulative, options: .repeat(20).speed(3))
-													.foregroundColor(.orange)
-												Text("Retrying (attempt \(attempt))").font(.callout)
-													.foregroundColor(.orange)
-											}
-											.accessibilityElement(children: .combine)
-										default:
-											EmptyView()
-										}
-									}
-								}
-							}
-							.font(.caption)
-							.foregroundColor(Color.gray)
-							.padding([.top])
-							.contextMenu {
-								
-								if let node = safeNode {
-									Label("\(String(node.num))", systemImage: "number")
-									if ShareContactQR.canShareContact(for: node) {
-										Button {
-											// Same liveness re-check as Power Off below: the node captured
-											// when the menu opened can fault before the tap lands. Share
-											// eligibility is re-checked too — the menu condition ran when the
-											// menu was built, and a node that loses its key or turns
-											// unmessagable in between would produce a QR of an empty string.
-											guard let live = Connect.liveNode(node),
-												  ShareContactQR.canShareContact(for: live) else { return }
-											shareContactNode = live.toProto()
-											showingShareContactQR = true
-										} label: {
-											Label("Share Contact", systemImage: "qrcode")
-										}
-									}
-									if accessoryManager.allowDisconnect {
-										Button(role: .destructive) {
-											if accessoryManager.allowDisconnect {
-												Task {
-													try await accessoryManager.disconnect()
-												}
-											}
-										} label: {
-											Label("Disconnect", systemImage: "antenna.radiowaves.left.and.right.slash")
-										}
-										Button(role: .destructive) {
-											// Re-check liveness at tap time: the menu-captured `node` can fault if
-											// the context is recreated between the menu appearing and this tap, and
-											// reading `.num` on a faulted @Model would trap (the #2006 crash class).
-											pendingShutdownNodeNum = Connect.liveNode(node)?.num
-											showingShutdownConfirm = true
-										} label: {
-											Label("Power Off", systemImage: "power")
-										}
-									}
-								}
-							}
-							// FR-013: suppress action-prompting banners when the
-							// connected device is lockdown-enabled but the current
-							// connection is not yet authorized. Non-lockdown
-							// firmware leaves the coordinator at .none, so the
-							// banner shows normally there too.
-							// A radio with no region cannot talk to anyone, so the setup row shouts
-							// until it has one, then stays as a quiet way back into the flow to edit its settings.
-							if !lockdown.isBlockingSession, let deviceNum = accessoryManager.activeDeviceNum {
-								Divider()
-								Button {
-									openRadioSetup(deviceNum)
-								} label: {
-									if isUnsetRegion {
-										VStack(alignment: .leading, spacing: 2) {
-											Label("Set Up Radio", systemImage: "globe.americas.fill")
-												.font(.title)
-											Text("Region not set")
-												.font(.caption)
-										}
-										.foregroundColor(.red)
-									} else {
-										Label("Edit Radio Settings", systemImage: "slider.horizontal.3")
-											.font(.callout)
-									}
-								}
-								// Only the button's own area, now that it shares a row with the radio card.
-								.buttonStyle(.borderless)
-								.padding(.bottom, 8)
-							}
-						} else {
-							if accessoryManager.isConnecting {
-								HStack {
-									Image(systemName: "antenna.radiowaves.left.and.right")
-										.resizable()
-										.symbolRenderingMode(.hierarchical)
-										.foregroundColor(.orange)
-										.frame(width: 60, height: 60)
-										.padding(.trailing)
-									switch accessoryManager.state {
-									case .connecting, .communicating:
-										Text("Connecting . .")
-											.font(.title2)
-											.foregroundColor(.orange)
-									case .retrievingDatabase:
-										Text("Retreiving nodes . .")
-											.font(.callout)
-											.foregroundColor(.orange)
-									case .retrying(let attempt, let maxAttempts):
-										Text("Connection Attempt \(attempt) of \(maxAttempts)")
-											.font(.callout)
-											.foregroundColor(.orange)
-									default:
-										EmptyView()
-									}
-								}
-								.padding()
-							} else {
-								
-								if let lastError = accessoryManager.lastConnectionError as? Error {
-									Text(lastError.localizedDescription).font(.callout).foregroundColor(.red)
-										.padding(.top, 8)
-									Divider()
-								}
-								HStack {
-									Image("custom.link.slash")
-										.resizable()
-										.symbolRenderingMode(.hierarchical)
-										.foregroundColor(.red)
-										.frame(width: 60, height: 60)
-										.padding(.trailing)
-									Text("No device connected").font(.title3)
-								}
-								.padding()
-							}
+						VStack(alignment: .leading, spacing: 14) {
+							panel
+							connectionActions
 						}
-						}
-						.swipeActions {
-							if (accessoryManager.isConnected || accessoryManager.isConnecting) && accessoryManager.allowDisconnect {
-								Button(role: .destructive) {
-									Task {
-										try await accessoryManager.disconnect()
-									}
-								} label: {
-									Label("Disconnect", systemImage: "antenna.radiowaves.left.and.right.slash")
-								}
-								// Tinted explicitly: a destructive role alone leaves the swipe action
-								// the default gray here, and dropping the radio should read as
-								// destructive before the user commits to the swipe.
-								.tint(.red)
-							}
-						}
+						// The list rounds off this row's corners; this keeps the panel and keys clear of them.
+						.padding(.vertical, 18)
+						.listRowInsets(EdgeInsets())
+						.listRowBackground(Color.clear)
+						.listRowSeparator(.hidden)
 					}
-					.textCase(nil)
-
+					MissingSettingsNotice(request: $restoreRequest)
 					if let firmwareUpdateNotice, accessoryManager.isConnected {
 						Section {
 							FirmwareUpdateConnectNotice(
@@ -428,97 +148,24 @@ struct Connect: View {
 								onUpdate: startFirmwareUpdate,
 								onOpen: { openFirmwareUpdateDestination(firmwareUpdateNotice) }
 							)
+							.listRowBackground(AltColor.surface)
 						}
-						.textCase(nil)
 					}
-
-					// With no radio connected, Widgets sits below Available Radios instead.
-					if accessoryManager.isConnected || accessoryManager.isConnecting {
-						widgetsSection
-					}
-					
-					if !(accessoryManager.isConnected || accessoryManager .isConnecting) {
-						Group {
-							Section(header: HStack {
-								Text("Available Radios").font(.title)
-								Spacer()
-								ManualConnectionMenu(isSwitchingRadio: $isSwitchingRadio)
-							}) {
-									// #2175: the system "Bluetooth is turned off" alert is intentionally suppressed
-									// (#2162), so this is the only in-app signal telling a BLE user why no devices
-									// are appearing here. Shown alongside — not instead of — any devices already
-									// found over other transports (TCP/manual).
-									if accessoryManager.isBluetoothPoweredOff {
-										BluetoothPoweredOffRow()
-									}
-									ForEach(sortedAvailableDevices) { device in
-										DeviceConnectRow(device: device, isSwitchingRadio: $isSwitchingRadio)
-								}
-							}
-						widgetsSection
-						if manualConnections.connectionsList.count > 0 {
-							Section(header: Text("Manual Connections").font(.title)) {
-								ForEach(manualConnections.connectionsList) { device in
-										DeviceConnectRow(device: device, isSwitchingRadio: $isSwitchingRadio)
-#if targetEnvironment(macCatalyst)
-										.contextMenu {
-											Button {
-												manualConnections.remove(device: device)
-											} label: {
-												Label("Delete", systemImage: "trash")
-											}
-										}
-#endif
-								}.onDelete { offsets in
-									manualConnections.remove(atOffsets: offsets)
-								}
-
-							}
-						}
-
-						// ── Wi-Fi Provisioning (mPWRD-OS / nymea-networkmanager) ──
-						// Devices broadcasting nymea-networkmanager service are picked
-						// up by the passive scan started in .onAppear below.
-						if !nymeaProvisioning.discoverable.isEmpty {
-							Section(header: Text("Wi-Fi Setup").font(.title)) {
-								ForEach(nymeaProvisioning.discoverable) { device in
-								NymeaDeviceConnectRow(device: device) {
-									pendingNymeaDevice = device
-								}
-								}
-							}
-						}
-						}
-						.textCase(nil)
+					if !(accessoryManager.isConnected || accessoryManager.isConnecting) {
+						nearbyRadios
 					}
 				}
-#if targetEnvironment(macCatalyst)
-				// A view under the list, even an empty one, lifts the list off the
-				// bottom safe area. The tab bar inset then shows as a blank strip.
-				.safeAreaInset(edge: .bottom, spacing: 0) {
-					if accessoryManager.allowDisconnect {
-						HStack {
-							Spacer()
-							Button(role: .destructive, action: {
-								if accessoryManager.allowDisconnect {
-									Task {
-										try await accessoryManager.disconnect()
-									}
-								}
-							}) {
-								Label("Disconnect", systemImage: "antenna.radiowaves.left.and.right.slash")
-							}
-							.buttonStyle(.bordered)
-							.buttonBorderShape(.capsule)
-							.controlSize(.large)
-							.padding()
-							Spacer()
-						}
-						.padding(.bottom, 10)
-						.background(Color(.systemGroupedBackground))
+				rows()
+			}
+			.altScreen()
+			.restoreSettingsSheet($restoreRequest)
+			.hostedSheet(isPresented: $showingSwitchRadio) {
+				SwitchRadio(currentName: accessoryManager.activeConnection?.device.longName ?? accessoryManager.activeConnection?.device.name ?? "") { device in
+					Task {
+						await performRadioSwitch(device, isSwitchingRadio: $isSwitchingRadio, accessoryManager: accessoryManager, router: router)
 					}
 				}
-#endif
+			}
 			.disabled(isSwitchingRadio)
 			.overlay {
 				if isSwitchingRadio {
@@ -545,20 +192,6 @@ struct Connect: View {
 				Button("OK", role: .cancel) { accessoryManager.radioSwitchFailure = nil }
 			} message: {
 				Text(accessoryManager.radioSwitchFailure ?? "")
-			}
-			.navigationTitle("Connect")
-			.toolbar {
-				ToolbarItem(placement: .topBarLeading) {
-					MeshtasticLogo()
-				}
-				ToolbarItem(placement: .topBarTrailing) {
-					ConnectedDevice(
-						deviceConnected: accessoryManager.isConnected,
-						name: accessoryManager.activeConnection?.device.shortName ?? "?",
-						mqttProxyConnected: accessoryManager.mqttProxyConnected,
-						mqttTopic: accessoryManager.mqttManager.topics.first ?? ""
-					)
-				}
 			}
 			// Attached to the list (not the connected-device subtree, which unmounts
 			// on disconnect) so the confirmation survives a connection state change between
@@ -597,14 +230,6 @@ struct Connect: View {
 					ShareContactQRDialog(manuallyVerified: true, node: shareContactNode)
 				}
 			}
-			// On the list, not its row: the list redraws with every packet, and a sheet
-			// attached to a row it rebuilds loses its choices mid-edit.
-#if os(iOS) && !targetEnvironment(macCatalyst)
-			.hostedSheet(isPresented: $showingWidgetsSheet) {
-				WidgetsSheet(liveActivities: liveActivities, inventory: widgetInventory)
-			}
-#endif
-		}
 		.hostedSheet(item: $firmwareUpdatePlan) { plan in
 			switch plan.file.firmwareType {
 			case .otaZip:
@@ -619,14 +244,12 @@ struct Connect: View {
 					} : nil
 				)
 					.environment(\.firmwareUpdateRadio, plan.radio)
-					.trackScreen(.nordicDFUUpdate)
 					// An update has to keep running and can't be backed out of mid-transfer, which a page
 					// on the cinema screen can't promise; it runs in the app window.
 					.hostedWindowOnly()
 			case .bin:
 				ESP32OTAIntroSheet(binFileURL: plan.file.localUrl)
 					.environment(\.firmwareUpdateRadio, plan.radio)
-					.trackScreen(.esp32Update)
 					.hostedWindowOnly()
 			case .uf2:
 				// Never planned: the phone only installs DFU zips and OTA bins.
@@ -635,7 +258,6 @@ struct Connect: View {
 		}
 		.hostedSheet(isPresented: $showSecurityVersionNag) {
 			SecurityVersionNag(minimumSecureVersion: accessoryManager.securityVersion, version: accessoryManager.activeConnection?.device.firmwareVersion ?? "?.?.?")
-				.trackScreen(.firmwareSecurityWarning)
 				.presentationDetents([.large])
 				.presentationDragIndicator(.automatic)
 		}
@@ -650,7 +272,6 @@ struct Connect: View {
 			updateNymeaDiscovery()
 		}) { device in
 			WifiProvisioningView(preselectedDevice: device)
-				.trackScreen(.wifiProvisioning)
 		}
 		.onAppear {
 			updateNymeaDiscovery()
@@ -668,17 +289,235 @@ struct Connect: View {
 		.onChange(of: accessoryManager.isConnecting) { _, _ in updateNymeaDiscovery() }
 	}
 
-	/// The cached branding for the currently connected event edition, or nil when on vanilla
-	/// firmware or the edition isn't cached yet. Reads from the `@Query` results, so it updates
-	/// automatically as the bundled seed / background API refresh populates rows and as the
-	/// connected edition changes.
-	private var eventFirmware: EventFirmwareEntity? {
-		EventFirmwarePresentation.resolve(
-			isConnected: accessoryManager.isConnected,
-			edition: accessoryManager.firmwareEdition,
-			metadata: eventFirmwareEditions,
-			deviceFirmwareVersion: accessoryManager.connectedVersion
-		)?.info
+	// MARK: - Panel
+
+	private var isActive: Bool { accessoryManager.isConnected || accessoryManager.isConnecting }
+
+	private var panel: some View {
+		let device = isActive ? accessoryManager.activeConnection?.device : nil
+		let node = safeNode
+		return RadioPanel(
+			shortName: device == nil ? nil : node?.user?.shortName ?? device?.shortName,
+			longName: device.map { ($0.num.flatMap(NodeDisplayNameStore.displayName(for:)) ?? $0.longName) ?? $0.name },
+			status: status,
+			battery: device == nil ? nil : node?.batteryLevel ?? battery,
+			readings: device.map { readings(device: $0, node: node) } ?? []
+		)
+	}
+
+	private var status: RadioPanel.Status {
+		switch accessoryManager.state {
+		case .subscribed:
+			return .init(isLive: true, text: String(localized: "Connected"))
+		case .retrievingDatabase(let count):
+			guard let total = accessoryManager.expectedNodeDBSize, total > 0 else {
+				return .init(text: String(localized: "Loading nodes (\(count))", comment: "Progress while the app copies the radio's node list"), isBusy: true)
+			}
+			return .init(
+				text: String(localized: "Loading nodes (\(min(count, total)) of \(total))", comment: "Progress while the app copies the radio's node list"),
+				progress: Double(count) / Double(total),
+				isBusy: true
+			)
+		case .retrying(let attempt, let maxAttempts):
+			return .init(text: String(localized: "Connecting, try \(attempt) of \(maxAttempts)", comment: "The app is trying again to connect to the radio"), isBusy: true)
+		default:
+			if accessoryManager.isConnected { return .init(isLive: true, text: String(localized: "Connected")) }
+			if accessoryManager.isConnecting { return .init(text: String(localized: "Connecting"), isBusy: true) }
+			return .init(text: String(localized: "No radio connected"))
+		}
+	}
+
+	private func readings(device: Device, node: NodeInfoEntity?) -> [RadioPanel.Reading] {
+		var result: [RadioPanel.Reading] = []
+		if let presetName, let region = RegionCodes(rawValue: accessoryManager.connectedLoRaRegionCode ?? 0), region != .unset {
+			result.append(.init(id: "band", title: String(localized: "Preset", comment: "Radio display: the LoRa region and modem preset in use"), value: "\(region.topic) \(presetName)"))
+		}
+		var link = device.transportType.plainName
+		if device.transportType == .ble, let strength = device.getSignalStrength() {
+			link += ", " + Self.name(of: strength)
+		}
+		result.append(.init(id: "link", title: String(localized: "Link", comment: "Radio display: how the phone is connected to the radio"), value: link))
+		if let version = node?.metadata?.firmwareVersion {
+			result.append(.init(id: "firmware", title: String(localized: "Firmware"), value: version))
+		}
+		return result
+	}
+
+	static func name(of strength: BLESignalStrength) -> String {
+		switch strength {
+		case .weak: String(localized: "weak signal", comment: "Bluetooth signal between the phone and the radio")
+		case .normal: String(localized: "fair signal", comment: "Bluetooth signal between the phone and the radio")
+		case .strong: String(localized: "good signal", comment: "Bluetooth signal between the phone and the radio")
+		}
+	}
+
+	@ViewBuilder
+	private var connectionActions: some View {
+		if isActive {
+			// A radio with no region cannot talk to anyone. Not offered while the radio is locked,
+			// which has to be dealt with first.
+			if isUnsetRegion, !lockdown.isBlockingSession, let deviceNum = accessoryManager.activeDeviceNum {
+				Text("This radio can't send or receive until you choose the region you're in.")
+					.font(.callout)
+					.foregroundStyle(AltColor.fault)
+					.fixedSize(horizontal: false, vertical: true)
+				Button {
+					openRadioSetup(deviceNum)
+				} label: {
+					Text("Set up radio").frame(maxWidth: .infinity)
+				}
+				.buttonStyle(KeyButtonStyle(isSelected: true))
+			}
+			HStack(spacing: 8) {
+				if accessoryManager.isConnected {
+					Button {
+						showingSwitchRadio = true
+					} label: {
+						Text("Switch radio").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+					}
+					.buttonStyle(KeyButtonStyle())
+				}
+				if accessoryManager.allowDisconnect {
+					Button {
+						disconnect()
+					} label: {
+						Text(accessoryManager.isConnected ? "Disconnect" : "Cancel").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity)
+					}
+					.buttonStyle(KeyButtonStyle())
+				}
+				if safeNode != nil { moreMenu }
+			}
+			if accessoryManager.firmwareEdition.isEvent, eventPresentation != nil {
+				Button {
+					openEventFirmwareInfo()
+				} label: {
+					Text(eventPresentation?.info.displayName ?? accessoryManager.firmwareEdition.name)
+						.frame(maxWidth: .infinity)
+				}
+				.buttonStyle(KeyButtonStyle())
+			}
+		} else if let lastError = accessoryManager.lastConnectionError as? Error {
+			Text(lastError.localizedDescription)
+				.font(.callout)
+				.foregroundStyle(AltColor.fault)
+				.fixedSize(horizontal: false, vertical: true)
+		}
+	}
+
+	private var moreMenu: some View {
+		Menu {
+			if accessoryManager.isConnected {
+				Button {
+					router.navigate(toSetting: .shareQRCode)
+				} label: {
+					Label("Share channels", systemImage: "square.and.arrow.up")
+				}
+			}
+			if let node = safeNode {
+				if ShareContactQR.canShareContact(for: node) {
+					Button {
+						// The node captured when the menu opened can fault before the tap lands, and it
+						// can lose its key in between, which would make a QR code of nothing.
+						guard let live = Connect.liveNode(node),
+							  ShareContactQR.canShareContact(for: live) else { return }
+						shareContactNode = live.toProto()
+						showingShareContactQR = true
+					} label: {
+						Label("Share my contact", systemImage: "qrcode")
+					}
+				}
+				if !lockdown.isBlockingSession, let deviceNum = accessoryManager.activeDeviceNum {
+					Button {
+						openRadioSetup(deviceNum)
+					} label: {
+						Label("Guided setup", systemImage: "checklist")
+					}
+				}
+				if accessoryManager.allowDisconnect {
+					Button(role: .destructive) {
+						// Reading a node that faulted since the menu opened would trap (#2006).
+						pendingShutdownNodeNum = Connect.liveNode(node)?.num
+						showingShutdownConfirm = true
+					} label: {
+						Label("Turn off radio", systemImage: "power")
+					}
+				}
+			}
+		} label: {
+			AltIconView(.more)
+		}
+		.menuStyle(.button)
+		.buttonStyle(KeyButtonStyle())
+		.accessibilityLabel(String(localized: "More", comment: "VoiceOver: menu with more actions for the connected radio"))
+	}
+
+	private func disconnect() {
+		guard accessoryManager.allowDisconnect else { return }
+		Task { try await accessoryManager.disconnect() }
+	}
+
+	// MARK: - Nearby radios
+
+	@ViewBuilder
+	private var nearbyRadios: some View {
+		Section {
+			// The system "Bluetooth is turned off" alert is suppressed (#2162), so this is the only
+			// thing that says why no radios appear (#2175). Shown with any found over the network.
+			if accessoryManager.isBluetoothPoweredOff {
+				BluetoothPoweredOffRow()
+					.listRowBackground(AltColor.surface)
+			}
+			ForEach(sortedAvailableDevices) { device in
+				DeviceConnectRow(device: device, isSwitchingRadio: $isSwitchingRadio)
+			}
+			if sortedAvailableDevices.isEmpty, !accessoryManager.isBluetoothPoweredOff {
+				HStack(spacing: 12) {
+					ProgressView()
+					Text("Looking for radios. Make sure yours is on and close by.")
+						.font(.callout)
+						.foregroundStyle(AltColor.textSecondary)
+				}
+				.listRowBackground(AltColor.surface)
+			}
+			ManualConnectionMenu(isSwitchingRadio: $isSwitchingRadio)
+				.listRowBackground(AltColor.surface)
+		} header: {
+			SectionTitle("Nearby radios")
+		}
+		if !manualConnections.connectionsList.isEmpty {
+			Section {
+				ForEach(manualConnections.connectionsList) { device in
+					DeviceConnectRow(device: device, isSwitchingRadio: $isSwitchingRadio)
+						#if targetEnvironment(macCatalyst)
+						.contextMenu {
+							Button {
+								manualConnections.remove(device: device)
+							} label: {
+								Label("Delete", systemImage: "trash")
+							}
+						}
+						#endif
+				}
+				.onDelete { offsets in
+					manualConnections.remove(atOffsets: offsets)
+				}
+			} header: {
+				SectionTitle("Saved addresses")
+			}
+		}
+		// Devices broadcasting the nymea-networkmanager service (mPWRD-OS), found by the passive
+		// scan started in .onAppear.
+		if !nymeaProvisioning.discoverable.isEmpty {
+			Section {
+				ForEach(nymeaProvisioning.discoverable) { device in
+					NymeaDeviceConnectRow(device: device) {
+						pendingNymeaDevice = device
+					}
+				}
+			} header: {
+				SectionTitle("Wi-Fi setup")
+			}
+		}
 	}
 
 	/// Starts nymea passive discovery only when the Connect view is foreground-visible
@@ -712,6 +551,7 @@ struct Connect: View {
 
 		do {
 			node = try context.fetch(fetchNodeInfoRequest).first
+			battery = node?.latestDeviceMetrics?.batteryLevel
 		} catch {
 			node = nil
 			firmwareUpdateNotice = nil
@@ -753,22 +593,20 @@ struct Connect: View {
 			let pairingMode = getNodeInfo(id: plan.nodeNum, context: accessoryManager.context)?.bluetoothConfig?.mode
 			plan.blocksBluetoothUpdate = NRFUpdateOffers.blocksBluetoothUpdate(pairingMode: pairingMode)
 		}
+		if let node = getNodeInfo(id: plan.nodeNum, context: accessoryManager.context),
+		   RadioSettingsKeeper.shared.keep(node.exportDeviceProfile(), nodeNum: plan.nodeNum) {
+			plan.savedSettingsNodeNum = plan.nodeNum
+		}
 		firmwareUpdatePlan = plan
 	}
 
 	@MainActor
 	private func openFirmwareUpdateDestination(_ notice: FirmwareUpdateNotice) {
 		guard let url = notice.actionURL else { return }
-		if url.scheme == "meshtastic" {
+		if AppLink.handles(url) {
 			router.route(url: url)
 		} else {
 			openURL(url)
-		}
-	}
-	func didDismissSheet() {
-		// bleManager.disconnectPeripheral(reconnect: false)
-		Task {
-			try await accessoryManager.disconnect()
 		}
 	}
 }
@@ -991,8 +829,14 @@ struct ManualConnectionMenu: View {
 				}
 			}
 		} label: {
-			Label("Manual", systemImage: "plus")
-		}.hostedFormAlert("Manual connection string", isPresented: $showAlert, presenting: selectedTransport) { selectedTransport in
+			HStack(spacing: 14) {
+				AltIconView(.plus)
+				Text("Connect by address")
+					.font(.alt(.body))
+			}
+			.foregroundStyle(AltColor.accent)
+			.frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+		}.hostedFormAlert("Address of the radio", isPresented: $showAlert, presenting: selectedTransport) { selectedTransport in
 			// This continues to be quick and dirty. A better system is needed.
 			TextField("Enter hostname[:port]", text: $connectionString)
 				.keyboardType(.URL)
@@ -1018,66 +862,89 @@ struct ManualConnectionMenu: View {
 	}
 }
 
+/// A radio to connect to. The whole row is the button.
 struct DeviceConnectRow: View {
-	@Environment(\.modelContext) private var context
 	@EnvironmentObject var accessoryManager: AccessoryManager
 	@EnvironmentObject private var router: Router
 	let device: Device
 	@Binding var isSwitchingRadio: Bool
-	
+
 	var body: some View {
-		HStack {
-			if UserDefaults.preferredPeripheralId == device.id.uuidString {
-				Image(systemName: "star.fill")
-					.imageScale(.large).foregroundColor(.yellow)
-					.padding(.trailing)
+		Button(action: connect) {
+			DeviceRowLabel(device: device, action: "Connect")
+		}
+		.buttonStyle(.plain)
+		.listRowBackground(AltColor.surface)
+		.listRowSeparatorTint(AltColor.line)
+		.accessibilityElement(children: .combine)
+	}
+
+	private var isPreferred: Bool { UserDefaults.preferredPeripheralId == device.id.uuidString }
+
+	private func connect() {
+		Task {
+			if !UserDefaults.preferredPeripheralId.isEmpty, !isPreferred {
+				await performRadioSwitch(device, isSwitchingRadio: $isSwitchingRadio, accessoryManager: accessoryManager, router: router)
 			} else {
-				Image(systemName: "circle.fill")
-					.imageScale(.large).foregroundColor(.gray)
-					.padding(.trailing)
+				try? await accessoryManager.connect(to: device)
 			}
-			VStack(alignment: .leading) {
-				Button(action: {
-					if UserDefaults.preferredPeripheralId.count > 0 && device.id.uuidString != UserDefaults.preferredPeripheralId {
-						Task {
-							await performRadioSwitch(device, isSwitchingRadio: $isSwitchingRadio, accessoryManager: accessoryManager, router: router)
-						}
-					} else {
-						Task {
-							try? await accessoryManager.connect(to: device)
-						}
-					}
-				}) {
-					Text(device.name).font(.callout)
-				}
-				// Show transport type
-#if !targetEnvironment(macCatalyst)
-				HStack(alignment: .center) {
-					TransportIcon(transportType: device.transportType)
-					if device.isManualConnection && (device.longName != nil || device.shortName != nil) {
-						VStack(alignment: .leading) {
-							Text("Last seen device:")
-							Text("\(String(describing: device))")
-						}
-					}
-				}.padding(.top, 3.0)
-#else
-				// Different alignment for Mac
-				HStack(alignment: .firstTextBaseline) {
-					TransportIcon(transportType: device.transportType)
-					if device.isManualConnection && (device.longName != nil || device.shortName != nil) {
-						Text("Last seen device: \(String(describing: device))")
-					}
-				}
-#endif
+		}
+	}
+}
+
+/// A radio's name, how it's reached and its signal, and what tapping it does.
+struct DeviceRowLabel: View {
+	let device: Device
+	let action: LocalizedStringKey
+
+	var body: some View {
+		HStack(spacing: 14) {
+			AltIconView(.radio)
+				.foregroundStyle(AltColor.accent)
+			VStack(alignment: .leading, spacing: 2) {
+				Text(device.name.addingVariationSelectors)
+					.font(.alt(.body, weight: .medium))
+					.foregroundStyle(AltColor.text)
+				Text(detail)
+					.font(.footnote)
+					.foregroundStyle(AltColor.textSecondary)
 			}
-			Spacer()
-			VStack {
-				device.getSignalStrength().map {
-					SignalStrengthIndicator(signalStrength: $0)
-				}
-			}
-		}.padding([.bottom, .top])
+			Spacer(minLength: 8)
+			Text(action)
+				.font(.alt(.subheadline, weight: .medium))
+				.foregroundStyle(AltColor.accent)
+				.fixedSize()
+		}
+		.padding(.vertical, 4)
+		.contentShape(Rectangle())
+	}
+
+	private var isPreferred: Bool { UserDefaults.preferredPeripheralId == device.id.uuidString }
+
+	private var detail: String {
+		var parts: [String] = []
+		if isPreferred { parts.append(String(localized: "Used last", comment: "The radio in the list that was connected most recently")) }
+		parts.append(device.transportType.plainName)
+		if let strength = device.getSignalStrength() { parts.append(RadioList<EmptyView>.name(of: strength)) }
+		if device.isManualConnection, let name = device.longName ?? device.shortName { parts.append(name) }
+		return parts.joined(separator: " · ")
+	}
+}
+
+/// A section heading in the app's type.
+struct SectionTitle: View {
+	private let title: Text
+
+	init(_ title: LocalizedStringKey) { self.title = Text(title) }
+
+	/// For a title that is already in the reader's language.
+	init(verbatim title: String) { self.title = Text(verbatim: title) }
+
+	var body: some View {
+		title
+			.font(.alt(.footnote, weight: .medium))
+			.foregroundStyle(AltColor.textSecondary)
+			.textCase(nil)
 	}
 }
 

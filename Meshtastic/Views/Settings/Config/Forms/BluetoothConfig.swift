@@ -57,7 +57,7 @@ struct BluetoothConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveBluetoothConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Bluetooth Config")
+		.navigationTitle("Bluetooth")
 	}
 }
 
@@ -77,7 +77,7 @@ private struct BluetoothPINField: View {
 		HStack {
 			Label(label, systemImage: "wallet.pass")
 			TextField(label, text: $text)
-				.foregroundColor(.gray)
+				.foregroundStyle(AltColor.textSecondary)
 				.multilineTextAlignment(.trailing)
 				.keyboardType(.numberPad)
 		}

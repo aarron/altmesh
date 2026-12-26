@@ -239,7 +239,7 @@ struct ResolveMentionsTests {
 	@Test func resolvesTokenToMarkdownLink() throws {
 		let container = try makeContainer(userName: "Alice", num: Int64(UInt32(0xDEADBEEF)))
 		let resolved = MentionParser.resolveMentions(in: "Hi @!deadbeef", context: container.mainContext)
-		#expect(resolved == "Hi [@Alice](meshtastic:///nodes?nodenum=3735928559)")
+		#expect(resolved == "Hi [@Alice](altmesh:///nodes?nodenum=3735928559)")
 	}
 
 	@Test func escapesMarkdownControlCharactersInDisplayName() throws {
@@ -247,7 +247,7 @@ struct ResolveMentionsTests {
 		// break or restructure the generated markdown link.
 		let container = try makeContainer(userName: #"Ali]ce (the \best*"#, num: Int64(UInt32(0xDEADBEEF)))
 		let resolved = MentionParser.resolveMentions(in: "Hi @!deadbeef", context: container.mainContext)
-		#expect(resolved == #"Hi [@Ali\]ce \(the \\best\*](meshtastic:///nodes?nodenum=3735928559)"#)
+		#expect(resolved == #"Hi [@Ali\]ce \(the \\best\*](altmesh:///nodes?nodenum=3735928559)"#)
 		// The whole message must still parse as markdown with the name intact.
 		let attributed = try AttributedString(markdown: resolved)
 		#expect(String(attributed.characters).contains(#"@Ali]ce (the \best*"#))
@@ -256,6 +256,6 @@ struct ResolveMentionsTests {
 	@Test func unknownNodeFallsBackToHexId() throws {
 		let container = try makeContainer(userName: "Alice", num: 1)
 		let resolved = MentionParser.resolveMentions(in: "Hi @!deadbeef", context: container.mainContext)
-		#expect(resolved == #"Hi [@\!deadbeef](meshtastic:///nodes?nodenum=3735928559)"#)
+		#expect(resolved == #"Hi [@\!deadbeef](altmesh:///nodes?nodenum=3735928559)"#)
 	}
 }

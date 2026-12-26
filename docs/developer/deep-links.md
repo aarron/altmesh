@@ -93,7 +93,6 @@ history view.
 | **Developers** | |
 | [`meshtastic:///settings/backupManagement`](meshtastic:///settings/backupManagement) | Backup Management |
 | [`meshtastic:///settings/coreDataBrowser`](meshtastic:///settings/coreDataBrowser) | Data Browser (DEBUG only) |
-| [`meshtastic:///settings/deviceLinks`](meshtastic:///settings/deviceLinks) | Device Links |
 | [`meshtastic:///settings/appFiles`](meshtastic:///settings/appFiles) | App Files |
 | [`meshtastic:///settings/tools`](meshtastic:///settings/tools) | Tools (iOS 18+) |
 | [`meshtastic:///settings/firmwareUpdates`](meshtastic:///settings/firmwareUpdates) | Firmware Updates |

@@ -48,15 +48,6 @@ struct SetupGuideTests {
 		#expect(unique.count == cases.count)
 	}
 
-	@Test func everyCaseHasAScreenName() {
-		let cases: [DeviceOnboarding.SetupGuide] = [
-			.welcome, .notifications, .location,
-			.localNetwork, .bluetooth, .siri
-		]
-		let names = Set(cases.map(\.screenName))
-		#expect(names.count == cases.count)
-		#expect(DeviceOnboarding.SetupGuide.welcome.screenName == .onboardingWelcome)
-	}
 }
 
 // MARK: - Step Order
@@ -169,9 +160,9 @@ struct OnboardingStringFormatterTests {
 		#expect(hasSettingsLink(string))
 	}
 
-	@Test func siriStringContainsCarPlay() {
+	@Test func siriStringNamesShortcuts() {
 		let string = view.createSiriString()
-		#expect(string.description.contains("CarPlay"))
+		#expect(string.description.contains("Shortcuts"))
 	}
 
 	@Test func siriStringContainsSiri() {

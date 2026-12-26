@@ -18,7 +18,7 @@ struct NodeListFilter: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			Form {
+			AltForm {
 				Section {
 					Toggle(isOn: $filters.viaLora) {
 						Label("Via Lora", systemImage: "dot.radiowaves.left.and.right")

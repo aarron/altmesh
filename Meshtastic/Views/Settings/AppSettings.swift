@@ -3,7 +3,6 @@ import Combine
 import SwiftUI
 import SwiftProtobuf
 import MapKit
-import DatadogCore
 import OSLog
 import SwiftData
 
@@ -13,25 +12,11 @@ struct AppSettings: View {
 	@State var totalDownloadedTileSize = ""
 	@State private var isPresentingCoreDataResetConfirm = false
 	@State private var isPresentingDeleteMapTilesConfirm = false
-	@State private var isPresentingAppIconSheet = false
 	@State private var purgeStaleNodes: Bool = false
 	@State private var showAutoConnect: Bool = false
 	@AppStorage("purgeStaleNodeDays") private var  purgeStaleNodeDays: Double = 0
 	@AppStorage("environmentEnableWeatherKit") private var  environmentEnableWeatherKit: Bool = true
 	@AppStorage("enableAdministration") private var  enableAdministration: Bool = false
-	@AppStorage("usageDataAndCrashReporting") private var usageDataAndCrashReporting: Bool = true
-	// Node Layout Preferences
-	@AppStorage("nodeListDensity") private var nodeListDensity: NodeListDensity = .standard
-	@AppStorage(NodeListPreferences.shouldShowLocation.rawValue) private var shouldShowLocation = true
-	@AppStorage(NodeListPreferences.shouldShowPower.rawValue) private var shouldShowPower = true
-	@AppStorage(NodeListPreferences.shouldShowTelemetry.rawValue) private var shouldShowTelemetry = true
-	@AppStorage(NodeListPreferences.shouldShowLastHeard.rawValue) private var shouldShowLastHeard = true
-	@AppStorage(NodeListPreferences.lastHeardIsRelative.rawValue) private var lastHeardIsRelative = false
-	@AppStorage(NodeListPreferences.shouldShowRole.rawValue) private var shouldShowRole = true
-	@AppStorage(NodeListPreferences.shouldShowChannel.rawValue) private var shouldShowChannel = true
-	@AppStorage(NodeListPreferences.shouldShowHops.rawValue) private var shouldShowHops = true
-	@AppStorage(NodeListPreferences.shouldShowSignal.rawValue) private var shouldShowSignal = true
-	@AppStorage("participateInDistributedTranslations") private var participateInDistributedTranslations = true
 
 	let autoconnectBinding = Binding<Bool>(get: {
 		return UserDefaults.autoconnectOnDiscovery
@@ -40,8 +25,8 @@ struct AppSettings: View {
 	})
 	var body: some View {
 		VStack {
-			Form {
-				Section(header: Text("App Settings")) {
+			AltForm {
+				Section(header: SectionTitle("Connection")) {
 					Button("Open Settings", systemImage: "gear") {
 						// Get the settings URL and open it
 						if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -49,15 +34,9 @@ struct AppSettings: View {
 						}
 					}
 					Toggle(isOn: $enableAdministration) {
-						Label("Administration", systemImage: "gearshape.2")
+						Label("Manage other radios", systemImage: "gearshape.2")
 					}
-					Text("PKI based node administration, requires firmware version 2.5+")
-						.foregroundStyle(.secondary)
-						.font(.caption)
-					Toggle(isOn: $usageDataAndCrashReporting) {
-						Label("Usage and Crash Data", systemImage: "pencil.and.list.clipboard")
-					}
-					Text("Provide anonymous usage statistics and crash reports.")
+					Text("Change the settings of radios that trust yours, from the Radio tab. Needs firmware 2.5 or later.")
 						.foregroundStyle(.secondary)
 						.font(.caption)
 					if showAutoConnect {
@@ -65,75 +44,15 @@ struct AppSettings: View {
 							Label("Automatically Connect", systemImage: "app.connected.to.app.below.fill")
 						}
 					}
-#if targetEnvironment(macCatalyst)
-					// App Icon Picker is disabled on macOS Catalyst
-#else
-					Button {
-						isPresentingAppIconSheet.toggle()
-					} label: {
-						Label("App Icon", systemImage: "app")
-					}
-					.hostedSheet(isPresented: $isPresentingAppIconSheet) {
-						AppIconPicker(isPresenting: self.$isPresentingAppIconSheet)
-							.trackScreen(.appIconPicker)
-							.presentationDetents([.medium])
-					}
-#endif
 				}
-				Section(header: Text("Node Layout")) {
-					List {
-						Picker("Node List Density", selection: $nodeListDensity.animation()) {
-							ForEach(NodeListDensity.allCases) { item in
-								Text(item.description).tag(item)
-							}
-						}
-						.pickerStyle(.segmented)
-						if nodeListDensity == .compact {
-							Toggle(isOn: $shouldShowPower) {
-								Text("Power")
-							}
-							Toggle(isOn: $shouldShowLastHeard.animation()) {
-								Text("Last Heard Time")
-							}
-							Toggle(isOn: $lastHeardIsRelative) {
-								Text("Relative Last Heard Time")
-							}
-							.disabled(!shouldShowLastHeard)
-							Toggle(isOn: $shouldShowLocation) {
-								Text("Distance and Bearing")
-							}
-							Toggle(isOn: $shouldShowHops) {
-								Text("Hops Away")
-							}
-							Toggle(isOn: $shouldShowSignal) {
-								Text("Signal (Direct Only)")
-							}
-							Toggle(isOn: $shouldShowChannel) {
-								Text("Channel")
-							}
-							Toggle(isOn: $shouldShowRole) {
-								Text("Device Role")
-							}
-							Toggle(isOn: $shouldShowTelemetry) {
-								Text("Log Icons")
-							}
-						}
-						if nodeListDensity == .standard {
-							Text("The Complete layout displays all available node data. Fields with no data are automatically hidden.")
-								.font(.footnote)
-								.foregroundStyle(.secondary)
-						}
-						BuildTestNode(nodeListDensity: $nodeListDensity)
-					}
-				}
-				Section(header: Text("Environment")) {
+				Section(header: SectionTitle("Environment")) {
 					VStack(alignment: .leading) {
 						Toggle(isOn: $environmentEnableWeatherKit) {
 							Label("Weather Conditions", systemImage: "cloud.sun")
 						}
 					}
 				}
-				Section(header: Text("App Data")) {
+				Section(header: SectionTitle("App Data")) {
 					Toggle(isOn: $purgeStaleNodes ) {
 						Label {
 							Text("Clear Stale Nodes")
@@ -151,11 +70,6 @@ struct AppSettings: View {
 							showAutoConnect = true
 						}
 #endif
-					}
-					.onChange(of: usageDataAndCrashReporting) { _, newUsageDataAndCrashReporting in
-						if !newUsageDataAndCrashReporting {
-							Datadog.set(trackingConsent: .notGranted)
-						}
 					}
 					.onChange(of: purgeStaleNodes) { _, newValue in
 						purgeStaleNodeDays = purgeStaleNodeDays > 0 ? purgeStaleNodeDays : 7
@@ -207,7 +121,7 @@ struct AppSettings: View {
 								clearNotifications()
 								// Repopulate device catalog immediately — no reconnect happens after a full reset.
 								try? await MeshtasticAPI.shared.refreshBundledDevicesData()
-								// Images and msh.to links are network-backed, so they run in their own task
+								// Images are network-backed, so they run in their own task
 								// rather than blocking the reset from completing. `Task` rather than
 								// `Task.detached` per the repo concurrency guideline; the pass handles its
 								// own cancellation.
@@ -224,233 +138,13 @@ struct AppSettings: View {
 							.foregroundColor(.red)
 					}
 				}
-				Section(header: Text("Documentation Translations")) {
-					Toggle(isOn: $participateInDistributedTranslations) {
-						Label("Participate in Distributed Translations", systemImage: "globe")
-					}
-					Text("Upload on-device translated documentation to help improve translations for the community. Translated docs are shared anonymously so other users get instant translations without needing on-device models.")
-						.foregroundStyle(.secondary)
-						.font(idiom == .phone ? .caption : .callout)
-				}
 			}
 		}
-		.navigationTitle("App Settings")
+		.navigationTitle("App settings")
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				ConnectedDevice(deviceConnected: accessoryManager.isConnected, name: accessoryManager.activeConnection?.device.shortName ?? "?")
 			}
 		}
-	}
-}
-
-struct BuildTestNode: View {
-	@Environment(\.modelContext) private var context
-	@Binding var nodeListDensity: NodeListDensity
-	@State private var previewNode: BuildTestNodeSnapshot?
-	
-	init(nodeListDensity: Binding<NodeListDensity>) {
-		self._nodeListDensity = nodeListDensity
-	}
-
-	var body: some View {
-		VStack {
-			if let previewNode {
-				switch nodeListDensity {
-				case .standard:
-					BuildTestNodeStandardRow(node: previewNode)
-				case .compact:
-					BuildTestNodeCompactRow(node: previewNode)
-				}
-			}
-		}
-		.task {
-			loadPreviewNode()
-		}
-	}
-
-	@MainActor
-	private func loadPreviewNode() {
-		var descriptor = FetchDescriptor<NodeInfoEntity>(
-			sortBy: [SortDescriptor(\NodeInfoEntity.lastHeard, order: .reverse)]
-		)
-		descriptor.fetchLimit = 1
-		guard let exampleNode = try? context.fetch(descriptor).first else {
-			previewNode = nil
-			return
-		}
-		previewNode = BuildTestNodeSnapshot(node: exampleNode)
-	}
-}
-
-private struct BuildTestNodeSnapshot {
-	let shortName: String
-	let longName: String
-	let isFavorite: Bool
-	let isOnline: Bool
-	let lastHeardText: String
-	let roleName: String
-	let roleSystemName: String
-	let isUnmonitored: Bool
-	let isStoreForwardRouter: Bool
-	let viaMqtt: Bool
-	let channel: Int
-	let hopsAway: Int
-	let snr: Float
-	let keyStatusImage: String
-	let keyStatusColor: Color
-
-	init(node: NodeInfoEntity) {
-		let role = DeviceRoles(rawValue: Int(node.user?.role ?? 0))
-		shortName = node.user?.shortName ?? "?"
-		longName = node.user?.localLongName?.addingVariationSelectors ?? "Unknown".localized
-		isFavorite = node.favorite
-		isOnline = node.isOnline
-		lastHeardText = node.lastHeard?.formatted(date: .numeric, time: .shortened) ?? "Unknown Age".localized
-		roleName = role?.name ?? "Unknown".localized
-		roleSystemName = role?.systemName ?? "figure"
-		isUnmonitored = node.user?.unmessagable ?? false
-		isStoreForwardRouter = node.storeForwardConfig?.isRouter ?? false
-		viaMqtt = node.viaMqtt
-		channel = Int(node.channel)
-		hopsAway = Int(node.hopsAway)
-		snr = node.snr
-
-		let indicator = NodeSecurityIndicator.status(
-			firmwareVersion: node.metadata?.firmwareVersion,
-			pkiEncrypted: node.user?.pkiEncrypted ?? false,
-			keyMatch: node.user?.keyMatch ?? false,
-			signed: node.hasXeddsaSigned,
-			verified: node.isKeyManuallyVerified
-		)
-		keyStatusImage = indicator.glyph.image
-		keyStatusColor = indicator.glyph.color
-	}
-}
-
-private struct BuildTestNodeStandardRow: View {
-	let node: BuildTestNodeSnapshot
-	private var modemPreset: ModemPresets { ModemPresets(rawValue: UserDefaults.modemPreset) ?? .longFast }
-
-	var body: some View {
-		// Plain VStack, not LazyVStack: a LazyVStack inside a List cell returns inconsistent
-		// self-sized heights and trips the recursive layout-loop trap on iOS 18+/26.
-		VStack(alignment: .leading) {
-			HStack {
-				VStack(alignment: .center) {
-					CircleText(text: node.shortName, color: Color(UIColor(hex: 0x76A5AF)), circleSize: 70)
-						.padding(.trailing, 5)
-				}
-				VStack(alignment: .leading) {
-					HStack {
-						IconAndText(systemName: node.keyStatusImage,
-									imageColor: node.keyStatusColor,
-									text: node.longName,
-									textColor: .primary)
-						if node.isFavorite {
-							Spacer()
-							Image(systemName: "star.fill")
-								.symbolRenderingMode(.multicolor)
-						}
-					}
-					IconAndText(systemName: "antenna.radiowaves.left.and.right.circle.fill",
-								imageColor: .green,
-								text: "Connected".localized)
-					IconAndText(systemName: node.isOnline ? "checkmark.circle.fill" : "moon.circle.fill",
-								imageColor: node.isOnline ? .green : .orange,
-								text: node.lastHeardText)
-					IconAndText(systemName: node.roleSystemName,
-								text: String(localized: "Role: \(node.roleName)"))
-					if node.isUnmonitored {
-						IconAndText(systemName: "iphone.slash",
-									renderingMode: .multicolor,
-									text: "Unmonitored".localized)
-					}
-					if node.isStoreForwardRouter {
-						IconAndText(systemName: "envelope.arrow.triangle.branch",
-									renderingMode: .multicolor,
-									text: "Store & Forward".localized)
-					}
-					HStack {
-						if node.channel > 0 {
-							IconAndText(systemName: "\(node.channel).circle.fill", text: "Channel".localized)
-						}
-						if node.viaMqtt {
-							IconAndText(systemName: "dot.radiowaves.up.forward",
-										renderingMode: .multicolor,
-										text: "MQTT")
-						}
-					}
-					if node.hopsAway > 0 {
-						HStack {
-							IconAndText(systemName: "hare", text: "Hops Away:".localized)
-							Image(systemName: "\(node.hopsAway).square")
-								.font(.title2)
-						}
-					} else if node.snr != 0 && !node.viaMqtt {
-						LoRaSignalStrengthMeter(snr: node.snr, rssi: 0, preset: modemPreset, compact: true)
-							.padding(.top, 15)
-					}
-				}
-			}
-		}
-	}
-}
-
-private struct BuildTestNodeCompactRow: View {
-	let node: BuildTestNodeSnapshot
-
-	var body: some View {
-		// Plain VStack, not LazyVStack: a LazyVStack inside a List cell returns inconsistent
-		// self-sized heights and trips the recursive layout-loop trap on iOS 18+/26.
-		VStack(alignment: .leading) {
-			HStack {
-				VStack(alignment: .center) {
-					CircleText(text: node.shortName, color: Color(UIColor(hex: 0x76A5AF)), circleSize: 42)
-						.padding(.trailing, 5)
-				}
-				VStack(alignment: .leading, spacing: 2) {
-					HStack(alignment: .firstTextBaseline) {
-						IconAndText(systemName: node.keyStatusImage,
-									imageColor: node.keyStatusColor,
-									text: node.longName,
-									textColor: .primary)
-						if node.isFavorite {
-							Spacer()
-							Image(systemName: "star.fill")
-								.symbolRenderingMode(.multicolor)
-						}
-					}
-					IconAndText(systemName: node.isOnline ? "checkmark.circle.fill" : "moon.circle.fill",
-								imageColor: node.isOnline ? .green : .orange,
-								text: node.lastHeardText)
-					HStack(alignment: .center, spacing: 6) {
-						if node.hopsAway > 0 {
-							DefaultIconCompact(systemName: "\(node.hopsAway).square")
-						} else if node.snr != 0 && !node.viaMqtt {
-							DefaultIconCompact(systemName: "dot.radiowaves.left.and.right")
-						}
-						if node.channel > 0 {
-							Divider().frame(height: 15)
-							DefaultIconCompact(systemName: "\(node.channel).circle.fill")
-						}
-						Divider().frame(height: 15)
-						DefaultIconCompact(systemName: node.roleSystemName)
-						if node.isUnmonitored {
-							DefaultIconCompact(systemName: "iphone.slash")
-						}
-						if node.isStoreForwardRouter {
-							DefaultIconCompact(systemName: "envelope.arrow.triangle.branch")
-						}
-						if node.viaMqtt {
-							DefaultIconCompact(systemName: "dot.radiowaves.up.forward")
-						}
-					}
-					.padding(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 0))
-				}
-				.frame(maxWidth: .infinity, alignment: .leading)
-			}
-		}
-		.padding(.top, 2)
-		.padding(.bottom, 2)
 	}
 }

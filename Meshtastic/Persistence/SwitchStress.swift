@@ -51,7 +51,7 @@ enum SwitchStress {
 			  let idx = arguments.firstIndex(of: "-reset-repro"),
 			  idx + 1 < arguments.count,
 			  let second = accessoryManager.transportForType(.tcp)?.device(forManualConnection: arguments[idx + 1]),
-			  let channelURL = URL(string: "meshtastic:///messages?channelId=0") else { return }
+			  let channelURL = URL(string: "altmesh:///messages?channelId=0") else { return }
 		resetReproStarted = true
 		// Unstructured for the same reason as the switch harness: a database reset recreates
 		// ContentView and would cancel a child of its `.task`.

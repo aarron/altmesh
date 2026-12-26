@@ -149,7 +149,7 @@ extension AccessoryManager {
 				// Always refresh the bundled device catalog so hardware metadata is present after any
 				// database clear, regardless of who initiated the connect. Metadata only: this call is
 				// awaited inside a 30s Step budget, so it must stay local (issue #2196). Device images
-				// and the "I want one" msh.to links are network-backed and are restored by the detached
+				// are network-backed and are restored by the detached
 				// pass below instead.
 				do {
 					Logger.transport.info("🔗👟 [Connect] Step 3a: Refresh bundled Meshtastic device hardware data")
@@ -159,15 +159,15 @@ extension AccessoryManager {
 					Logger.services.warning("Failed to refresh bundled device hardware data after config completion: \(error.localizedDescription, privacy: .public)")
 				}
 
-				// Step 3b: images and msh.to links. `clearDatabase` batch-deletes
-				// DeviceHardwareImageEntity and DeviceLinkEntity, and a NodeDB/factory reset or a
+				// Step 3b: images. `clearDatabase` batch-deletes
+				// DeviceHardwareImageEntity, and a NodeDB/factory reset or a
 				// device switch clears mid-session and then reconnects — so launch-time population is
 				// already gone by the time we get here and something on the connect path has to
 				// restore them. Detached on purpose: both halves hit the network and must never be
 				// awaited inside this Step's 30s budget. `refreshDeviceHardwareFromAPI` defaults to
 				// false, so the bundle-only pass is what runs on a normal reconnect; it resolves
-				// images from the app bundle and msh.to links from the bundled urls.json.
-				Logger.transport.info("🔗👟 [Connect] Step 3b: Refresh device images and msh.to links")
+				// images from the app bundle.
+				Logger.transport.info("🔗👟 [Connect] Step 3b: Refresh device images")
 				// Held on the manager so closeConnection can cancel it: on a captive portal the pass's
 				// image HEADs would otherwise hang ~60s past a disconnect. A prior pass from a rapid
 				// reconnect is cancelled before the new one replaces the handle.
@@ -314,29 +314,6 @@ extension AccessoryManager {
 				if transport.requiresPeriodicHeartbeat {
 					await self.setupPeriodicHeartbeat()
 				}
-				
-				if let device = self.activeConnection?.device {
-					// On a reconnect the device metadata can land after the connection is up, so
-					// `device.firmwareVersion` is briefly nil here and the action used to report
-					// nothing at all. Fall back to what this node last told us, read from its own
-					// stored metadata — not `UserDefaults.firmwareVersion`, which holds whichever
-					// radio was checked last and would report that one's version against this one.
-					var version: String?
-					if let firmwareVersion = device.firmwareVersion ?? self.storedFirmwareVersion(for: device.num) {
-						if let lastDotIndex = firmwareVersion.lastIndex(of: ".") {
-							version = String(firmwareVersion[...(lastDotIndex)].dropLast())
-						} else {
-							version = firmwareVersion
-						}
-					}
-				
-					let connectionWasRestored = (withConnection != nil)
-					Logger.datadog.action(.connect(firmwareVersion: version,
-													transportType: device.transportType.rawValue,
-												   hardwareModel: device.hardwareModel,
-												   nodes: self.expectedNodeDBSize,
-												  connectionRestored: connectionWasRestored))
-				}
 			}
 
 			// Step 9: Confirm the link is still up before calling it connected
@@ -385,19 +362,6 @@ extension AccessoryManager {
 			Logger.transport.error("🔗 [Connect] The link dropped while connecting; failing this attempt")
 			throw AccessoryError.disconnected("The link dropped while connecting")
 		}
-	}
-
-	/// The firmware version this node last reported, from its own stored metadata.
-	///
-	/// Per node on purpose. `UserDefaults.firmwareVersion` holds whichever radio was version
-	/// checked last, so using it here would report one radio's firmware against another when
-	/// a second radio connects before its metadata arrives.
-	func storedFirmwareVersion(for nodeNum: Int64?) -> String? {
-		guard let nodeNum else { return nil }
-		let descriptor = FetchDescriptor<NodeInfoEntity>(predicate: #Predicate { $0.num == nodeNum })
-		guard let stored = try? context.fetch(descriptor).first?.metadata?.firmwareVersion,
-			  !stored.isEmpty else { return nil }
-		return stored
 	}
 
 }

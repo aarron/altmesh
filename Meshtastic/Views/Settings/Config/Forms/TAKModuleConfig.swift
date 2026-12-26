@@ -64,6 +64,6 @@ struct TAKModuleConfig: View {
 					}
 				}
 			})
-		.navigationTitle("TAK Config")
+		.navigationTitle("TAK identity")
 	}
 }

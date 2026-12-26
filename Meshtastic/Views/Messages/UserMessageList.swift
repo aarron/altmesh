@@ -267,7 +267,7 @@ struct UserMessageList: View {
 	}
 
 	var body: some View {
-		VStack {
+		VStack(spacing: 0) {
 			if !searchQuery.isEmpty { searchBar }
 			ScrollViewReader { scrollView in
 				ScrollView {
@@ -414,8 +414,9 @@ struct UserMessageList: View {
 			)
 			.fixedSize(horizontal: false, vertical: true)
 		}
+		.background(AltColor.background.ignoresSafeArea())
 		.navigationBarTitleDisplayMode(.inline)
-		.searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find in conversation")
+		.searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Find in conversation")
 		.autocorrectionDisabled()
 		.task(id: searchQuery) { await debouncedSearch() }
 		.toolbar {
@@ -431,7 +432,7 @@ struct UserMessageList: View {
 								.foregroundStyle(.secondary)
 								.font(.caption2)
 						}
-						Link(destination: URL(string: "meshtastic:///nodes?nodenum=\(user.num)")!) {
+						Link(destination: URL(string: "altmesh:///nodes?nodenum=\(user.num)")!) {
 							Text("Details...")
 								.font(.caption2)
 								.offset(y: -15)
@@ -441,10 +442,13 @@ struct UserMessageList: View {
 				}
 			}
 			ToolbarItem(placement: .principal) {
-				HStack {
-					CircleText(text: user.shortName ?? "?", color: Color(UIColor(hex: UInt32(user.num))), circleSize: 44)
-					Text(user.displayLongName).font(.headline)
+				NavigationLink(value: user.num) {
+					Text(user.displayLongName.addingVariationSelectors)
+						.font(.alt(.headline, weight: .semibold))
+						.foregroundStyle(AltColor.text)
+						.lineLimit(1)
 				}
+				.accessibilityHint(String(localized: "Opens this node", comment: "VoiceOver hint on a message sender's tag"))
 			}
 			ToolbarItem(placement: .navigationBarTrailing) {
 				ZStack {

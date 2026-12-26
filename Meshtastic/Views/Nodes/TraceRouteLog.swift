@@ -44,7 +44,7 @@ struct TraceRouteLog: View {
 
 	var body: some View {
 		ScrollViewReader { proxy in
-			List {
+			AltList {
 				if canTrace {
 					Section {
 						TraceRouteButton(node: node)

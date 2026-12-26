@@ -32,7 +32,7 @@ struct OfflineMapDetailView: View {
 	}
 
 	var body: some View {
-		List {
+		AltList {
 			Section {
 				OfflineMapThumbnail(region: current, size: previewSize, cornerRadius: 12)
 					.frame(maxWidth: .infinity)
@@ -74,7 +74,7 @@ struct OfflineMapDetailView: View {
 				}
 			}
 
-			Section("Terrain") {
+			Section(header: SectionTitle("Terrain")) {
 				if let terrain = current.terrain {
 					LabeledContent("Size", value: current.formattedTerrainSize ?? "")
 					LabeledContent("Detail", value: "Zoom 0–\(terrain.maxZoom)")

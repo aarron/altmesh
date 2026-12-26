@@ -6,6 +6,8 @@
 import Foundation
 import SwiftData
 
+/// Not used. AltMesh has no shop links, but the released V1 schema lists this model, so the
+/// empty table stays.
 @Model
 final class DeviceLinkEntity {
 	/// Short code from the msh.to URL catalog
@@ -50,16 +52,5 @@ final class DeviceLinkEntity {
 		self.isMarketplace = isMarketplace
 		self.targets = targets
 		self.regions = regions
-	}
-
-	/// Whether this link should be shown for a device with `platformioTarget` when the
-	/// user is in `userRegion`. Marketplace links are region-gated (shown only where the
-	/// retailer ships); vendor links and worldwide marketplaces (empty `regions`) always
-	/// show for a matching target. Shared by `DeviceLinksSection` and its tests so the
-	/// visibility rule has a single source of truth.
-	func isVisible(forTarget platformioTarget: String, userRegion: String) -> Bool {
-		guard targets.contains(platformioTarget) else { return false }
-		guard isMarketplace, !regions.isEmpty else { return true }
-		return regions.contains(userRegion)
 	}
 }

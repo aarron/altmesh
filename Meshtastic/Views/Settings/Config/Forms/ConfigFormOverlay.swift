@@ -98,12 +98,15 @@ struct ConfigFormSection<M: ConfigSchemaMessage>: Identifiable {
 	var shownWhen: ConfigFormCondition<M>?
 	/// Greyed out as a whole, for a screen where a preset takes over its fields.
 	var enabledWhen: ConfigFormCondition<M>?
+	/// Closed until tapped, for settings most people never need.
+	var startsFolded: Bool
 	var fields: [ConfigFormField<M>]
 
 	init(
 		title: String? = nil, footer: String? = nil, shownWhen: ConfigFormCondition<M>? = nil,
-		enabledWhen: ConfigFormCondition<M>? = nil, fields: [ConfigFormField<M>]
+		enabledWhen: ConfigFormCondition<M>? = nil, startsFolded: Bool = false, fields: [ConfigFormField<M>]
 	) {
+		self.startsFolded = startsFolded
 		self.title = title
 		self.footer = footer
 		self.shownWhen = shownWhen

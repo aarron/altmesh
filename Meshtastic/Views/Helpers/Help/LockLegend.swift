@@ -64,7 +64,7 @@ struct LockLegend: View {
 
 struct LockLegendPreviews: PreviewProvider {
 	static var previews: some View {
-		List {
+		AltList {
 			LockLegend()
 		}
 	}

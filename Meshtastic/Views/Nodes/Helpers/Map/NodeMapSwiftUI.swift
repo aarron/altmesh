@@ -113,7 +113,6 @@ struct NodeMapSwiftUI: View {
 			}
 			.hostedSheet(isPresented: $isShowingLegend) {
 				MapLegend(isMeshMap: false)
-					.trackScreen(.mapLegend)
 					.presentationDetents([.medium, .large])
 					.presentationContentInteraction(.scrolls)
 					#if !targetEnvironment(macCatalyst)

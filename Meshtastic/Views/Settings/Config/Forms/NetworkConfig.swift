@@ -112,6 +112,6 @@ struct NetworkConfig: View {
 				if config.addressMode != .static { config.ipv4Config = Config.NetworkConfig.IpV4Config() }
 				_ = try await accessoryManager.saveNetworkConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Network Config")
+		.navigationTitle("Network")
 	}
 }

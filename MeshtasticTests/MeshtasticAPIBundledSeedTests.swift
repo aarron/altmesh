@@ -250,13 +250,11 @@ final class MeshtasticAPIBundledSeedTests {
 		#expect(Set(devices.compactMap(\.platformioTarget)) == expectedTargets)
 
 		// The DB-side statement of the split: the seed populates metadata and nothing else. Images
-		// and msh.to links are network-backed and now belong to refreshDeviceImagesAndLinks(), so
-		// their tables must still be empty here. This is what fails if the network tail is merged
+		// are network-backed and belong to refreshDeviceImagesAndLinks(), so their table must
+		// still be empty here. This is what fails if the network tail is merged
 		// back into the seed.
 		let images = try container.mainContext.fetch(FetchDescriptor<DeviceHardwareImageEntity>())
 		#expect(images.isEmpty, "the bundled seed must not create image rows — that is the network pass's job")
-		let links = try container.mainContext.fetch(FetchDescriptor<DeviceLinkEntity>())
-		#expect(links.isEmpty, "the bundled seed must not import msh.to links — that is the network pass's job")
 	}
 
 	private func imageRequests(from urls: [URL]) -> [String] {
@@ -330,7 +328,7 @@ final class MeshtasticAPIBundledSeedTests {
 	/// The cascade is unstructured `Task.detached` work with no completion handle to await.
 	///
 	/// Settles on the count of ALL recorded requests, not just images: the cascade's tail —
-	/// orphan cleanup, then the msh.to link import — runs after the last image fetch, and a
+	/// orphan cleanup — runs after the last image fetch, and a
 	/// settle that only watched images could return while that tail was still in flight. On a
 	/// slow runner the straggling link fetch then landed inside the NEXT test's recording
 	/// window, which counted it as a duplicate. CI caught that; local machines never did.
@@ -345,11 +343,7 @@ final class MeshtasticAPIBundledSeedTests {
 		while ContinuousClock.now < deadline {
 			try await Task.sleep(for: pollInterval)
 			let all = RequestRecordingURLProtocol.recordedURLs
-			// The link import is the cascade's last network call, so the record is only
-			// complete once it is present — a quiet stretch between the images and the
-			// link fetch must not count as settled.
-			let tailArrived = all.contains { $0.absoluteString.contains("msh.to/api/urls") }
-			if all.count == lastCount && tailArrived && !imageRequests(from: all).isEmpty {
+			if all.count == lastCount && !imageRequests(from: all).isEmpty {
 				stablePolls += 1
 				if stablePolls >= quietPolls { return imageRequests(from: all) }
 			} else {
@@ -383,15 +377,10 @@ final class MeshtasticAPIBundledSeedTests {
 			images.count == expected.count,
 			"startup should issue one request per unique image (\(expected.count)), got \(images.count)"
 		)
-		// The regression this suite caught on CI: the cascade's trailing link import must be in
-		// the record before the helper returns, or it lands in the next test's window instead.
-		let linkImports = RequestRecordingURLProtocol.recordedURLs.filter { $0.absoluteString.contains("msh.to/api/urls") }
-		#expect(linkImports.count == 1, "the cascade imports the link catalog exactly once, inside this test's window")
 	}
 
 	/// The API-driven pass must cover hardware that exists only in the live API list (which the
-	/// bundled snapshot can lag behind) while still not re-requesting the bundled images, and must
-	/// import the msh.to link catalog exactly once.
+	/// bundled snapshot can lag behind) while still not re-requesting the bundled images.
 	/// The caching this PR adds: an unchanged ETag skips the decode and the upsert, a new ETag
 	/// does not, and a server that sends no ETag (api.meshtastic.org until its DNS moves to the
 	/// cached deployment) behaves exactly as before.
@@ -553,10 +542,6 @@ extension MeshtasticAPIBundledSeedTests {
 		#expect(storedImage.svgData == apiOnlyImage, "a valid image response should not require an ETag")
 		#expect(storedImage.eTag == nil)
 
-		#expect(
-			recorded.filter { $0.contains("msh.to/api/urls") }.count == 1,
-			"the msh.to link catalog should be imported exactly once per pass"
-		)
 	}
 
 	@Test @MainActor func failedOrEmptyImageResponsePreservesStoredImage() async throws {
@@ -796,23 +781,6 @@ extension MeshtasticAPIBundledSeedTests {
 			device.images.contains { $0.fileName == sharedImageName } == false,
 			"cancellation must not write the bundled image"
 		)
-		#expect(UserDefaults.lastDeviceImageAndLinkUpdate == .distantPast)
-	}
-
-	@Test(.timeLimit(.minutes(1))) @MainActor
-	func cancellationDuringLinkRequestDoesNotImportBundleOrArmThrottle() async throws {
-		let linkURL = "msh.to/api/urls"
-		RequestRecordingURLProtocol.reset(suspendedStubKeys: [linkURL])
-
-		let container = try makeContainer()
-		let api = makeAPI(container: container, startupRefresh: false)
-		let refreshTask = Task { await api.refreshDeviceImagesAndLinks() }
-		try await RequestRecordingURLProtocol.waitUntilRequestStarts(containing: linkURL)
-		refreshTask.cancel()
-		await refreshTask.value
-
-		let linkCount = try container.mainContext.fetchCount(FetchDescriptor<DeviceLinkEntity>())
-		#expect(linkCount == 0, "cancellation must not import bundled links")
 		#expect(UserDefaults.lastDeviceImageAndLinkUpdate == .distantPast)
 	}
 

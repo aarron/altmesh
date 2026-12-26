@@ -23,12 +23,6 @@ def event_firmware_ok(doc):
     return doc.get("version") == 2 and isinstance(doc.get("editions"), list) and len(doc["editions"]) > 0
 
 
-def urls_ok(doc):
-    # msh.to's own catalog, not api's resource/deviceLinks: the app decodes this
-    # { Routes, Marketplaces } shape (MshToUrlsFile).
-    return isinstance(doc.get("Routes"), list) and len(doc["Routes"]) > 0 and isinstance(doc.get("Marketplaces"), dict)
-
-
 def is_str_list(value):
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
@@ -149,7 +143,6 @@ def maintenance_uf2_ok(doc):
 
 SEEDS = [
     ("event_firmware.json", "https://api.meshtastic.org/resource/eventFirmware", event_firmware_ok),
-    ("urls.json", "https://msh.to/api/urls", urls_ok),
     ("mqtt_roots.json", "https://api.meshtastic.org/resource/mqttRoots", mqtt_roots_ok),
     ("maintenance_uf2.json", "https://api.meshtastic.org/resource/maintenanceUf2", maintenance_uf2_ok),
 ]

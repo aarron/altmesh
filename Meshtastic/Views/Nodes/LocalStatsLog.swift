@@ -68,7 +68,6 @@ struct LocalStatsLog: View {
 		}
 		.navigationTitle("Local Stats Log")
 		.navigationBarTitleDisplayMode(.inline)
-		.trackScreen(.localStatsLog)
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				ConnectedDevice(deviceConnected: accessoryManager.isConnected, name: accessoryManager.activeConnection?.device.shortName ?? "?")
@@ -97,7 +96,6 @@ struct LocalStatsLog: View {
 						}
 					}
 			}
-			.trackScreen(.noiseFloorInfo)
 			.presentationDetents([.medium])
 		}
 		.fileExporter(
@@ -786,7 +784,7 @@ private enum LocalStatsChartRange: String, CaseIterable, Identifiable {
 
 private struct NoiseFloorInfoView: View {
 	var body: some View {
-		List {
+		AltList {
 			Section {
 				Label("Lower values usually mean a quieter receiver environment.", systemImage: "speaker.wave.1")
 				Label("Readings can vary quickly with nearby transmitters, antenna setup, filters, and local interference.", systemImage: "antenna.radiowaves.left.and.right")

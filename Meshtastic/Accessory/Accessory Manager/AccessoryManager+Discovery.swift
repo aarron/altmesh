@@ -34,7 +34,8 @@ extension AccessoryManager {
 			return
 		}
 		if otaInProgress { return }
-		updateState(.discovering)
+		// Looking for another radio leaves the connected one as it is.
+		if !isConnected { updateState(.discovering) }
 
 		discoveryTask = Task { @MainActor in
 			for await event in self.discoverAllDevices() {
@@ -66,7 +67,7 @@ extension AccessoryManager {
 						// races a second node dump (nodes bleeding between radios).
 						if self.shouldAutomaticallyConnectToPreferredPeripheralAfterError, !userRequestedConnectionCancellation,
 						   !self.autoReconnectSuspendedForSession,
-						   !self.isSwitchingDevices,
+						   !self.isSwitchingDevices, !self.isConnected,
 						   UserDefaults.autoconnectOnDiscovery, UserDefaults.preferredPeripheralId == newDevice.id.uuidString {
 							Logger.transport.debug("🔎 [Discovery] Found preferred peripheral \(newDevice.name)")
 							self.connectToPreferredDevice(device: newDevice)
@@ -87,6 +88,19 @@ extension AccessoryManager {
 				}
 			}
 		}
+	}
+
+	/// Fills `devices` while a radio is connected, for the Switch radio list. Discovery otherwise
+	/// stops once a radio is connected.
+	func startLookingWhileConnected() {
+		guard isConnected, !isSwitchingDevices else { return }
+		startDiscovery()
+	}
+
+	/// Leaves discovery alone when the connection has gone or is being switched: it's needed then.
+	func stopLookingWhileConnected() {
+		guard isConnected, !isSwitchingDevices else { return }
+		stopDiscovery()
 	}
 
 	func stopDiscovery() {

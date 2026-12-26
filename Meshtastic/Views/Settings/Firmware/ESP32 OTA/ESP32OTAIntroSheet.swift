@@ -38,11 +38,9 @@ struct ESP32OTAIntroSheet: View {
 		switch route {
 		case .wifi:
 			ESP32WifiOTASheet(binFileURL: binFileURL, host: debugHost, onUpdateComplete: { dismiss() })
-				.trackScreen(.esp32WiFiUpdate)
 				.onAppear { Logger.services.info("📡 [ESP32 OTA] Wi-Fi path") }
 		case .ble:
 			ESP32BLEOTASheet(binFileURL: binFileURL, onUpdateComplete: { dismiss() })
-				.trackScreen(.esp32BLEUpdate)
 				.onAppear { Logger.services.info("📡 [ESP32 OTA] BLE path") }
 		case .unavailable(let reason):
 			FirmwareUpdateView(

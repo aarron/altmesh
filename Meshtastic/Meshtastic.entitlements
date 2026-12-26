@@ -8,13 +8,6 @@
 	</array>
 	<key>com.apple.developer.siri</key>
 	<true/>
-	<key>com.apple.developer.associated-domains</key>
-	<array>
-		<string>applinks:meshtastic.org/e/*</string>
-		<string>applinks:meshtastic.org/v/*</string>
-	</array>
-	<key>com.apple.developer.carplay-communication</key>
-	<true/>
 	<key>com.apple.developer.usernotifications.communication</key>
 	<true/>
 	<key>com.apple.developer.networking.custom-protocol</key>
@@ -23,8 +16,6 @@
 	<array>
 		<string>TAG</string>
 	</array>
-	<key>com.apple.developer.usernotifications.critical-alerts</key>
-	<true/>
 	<key>com.apple.developer.weatherkit</key>
 	<true/>
 	<key>com.apple.security.app-sandbox</key>

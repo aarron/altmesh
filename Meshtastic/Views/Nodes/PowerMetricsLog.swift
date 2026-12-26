@@ -199,7 +199,7 @@ struct PowerMetricsLog: View {
 		}
 		.hostedSheet(isPresented: $isEditingLabels) {
 			SheetNavigationStack {
-				Form {
+				AltForm {
 					Section {
 						ForEach(0..<TelemetryEntity.powerChannelCount, id: \.self) { index in
 							TextField("Channel \(index + 1)", text: $channelLabels[index])
@@ -231,7 +231,6 @@ struct PowerMetricsLog: View {
 					}
 				}
 			}
-			.trackScreen(.powerChannelLabels)
 		}
 		.fileExporter(
 			isPresented: $isExporting,

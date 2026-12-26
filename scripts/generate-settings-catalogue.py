@@ -77,8 +77,6 @@ SCREENS: dict[str, tuple[str, str, str, bool, bool]] = {
         "backupManagement", "Backup Management", "developers", False, True),
     "Debugging/CoreDataBrowser.swift": (
         "coreDataBrowser", "Data Browser", "developers", False, True),
-    "Settings/DeviceLinkDirectory.swift": (
-        "deviceLinks", "Device Links", "developers", False, True),
     "Settings/AppData.swift": ("appFiles", "App Data", "developers", False, True),
     "Settings/Tools.swift": ("tools", "Tools", "developers", False, True),
 }

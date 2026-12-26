@@ -49,10 +49,10 @@ struct DeviceConfig: View {
 				// Labelled "LED Heartbeat" upstream, so the toggle shows the positive sense.
 				.init(F.ledHeartbeatDisabled, symbol: "waveform.path.ecg", inverted: true)
 			]),
-			.init(title: String(localized: "Debug", comment: "Settings section"), fields: [
+			.init(title: String(localized: "Debug", comment: "Settings section"), startsFolded: true, fields: [
 				.init(F.tzdef, symbol: "clock.badge.exclamationmark", byteCap: 63)
 			]),
-			.init(title: String(localized: "GPIO", comment: "Settings section"), fields: [
+			.init(title: String(localized: "GPIO", comment: "Settings section"), startsFolded: true, fields: [
 				.init(F.buttonGpio, control: .gpioPin),
 				.init(F.buzzerGpio, control: .gpioPin)
 			])
@@ -87,7 +87,7 @@ struct DeviceConfig: View {
 				trailing: { _ in
 					DeviceResetSection(node: node, isResetting: $isResetting, dismiss: goBack)
 				})
-			.navigationTitle("Device Config")
+			.navigationTitle("Device")
 		}
 	}
 }
@@ -119,7 +119,7 @@ private struct DeviceRolePicker: View {
 				}
 			}
 			if let description = meta(role)?.description {
-				Text(description).foregroundColor(.gray).font(.callout)
+				Text(description).foregroundStyle(AltColor.textSecondary).font(.callout)
 			}
 			if meta(role)?.deprecated == true {
 				Label("This role is deprecated. Select a Router-based role to keep this node on a supported configuration.", systemImage: "exclamationmark.triangle")

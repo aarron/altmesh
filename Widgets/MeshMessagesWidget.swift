@@ -155,7 +155,7 @@ struct MeshMessagesWidgetView: View {
 		switch family {
 		#if os(iOS)
 		case .accessoryInline:
-			Text("Open Meshtastic")
+			Text("Open AltMesh")
 		#endif
 		default:
 			VStack(spacing: 6) {
@@ -163,7 +163,7 @@ struct MeshMessagesWidgetView: View {
 					.font(.title2)
 					.foregroundStyle(.secondary)
 					.widgetAccentable()
-				Text("Open Meshtastic to load messages")
+				Text("Open AltMesh to load messages")
 					.font(.caption2)
 					.multilineTextAlignment(.center)
 					.foregroundStyle(.secondary)
@@ -317,11 +317,11 @@ private func deepLink(for message: MessageSnapshot) -> URL {
 	let path: String
 	switch message.kind {
 	case .channel(let index, _):
-		path = "meshtastic:///messages?channelId=\(index)&messageId=\(message.messageId)"
+		path = "altmesh:///messages?channelId=\(index)&messageId=\(message.messageId)"
 	case .directMessage(let userNum):
-		path = "meshtastic:///messages?userNum=\(userNum)&messageId=\(message.messageId)"
+		path = "altmesh:///messages?userNum=\(userNum)&messageId=\(message.messageId)"
 	}
-	return URL(string: path) ?? URL(string: "meshtastic:///messages")!
+	return URL(string: path) ?? URL(string: "altmesh:///messages")!
 }
 
 // MARK: Preview data

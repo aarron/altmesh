@@ -36,7 +36,7 @@ final class TabBarNavigationUITests: XCTestCase {
 		app.launch()
 
 		// Match the English tab titles using the language pinned above.
-		for title in ["Messages", "Nodes", "Map", "Settings", "Connect"] {
+		for title in ["Messages", "Nodes", "Radio"] {
 			AccessibilityDriver.run([.tab(title)], app: app)
 		}
 	}

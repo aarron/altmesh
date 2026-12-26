@@ -75,7 +75,7 @@ struct PowerChannelCompactWidget: View {
 
 #Preview {
 	let gridItemLayout = Array(repeating: GridItem(.flexible(), spacing: 10), count: 2)
-	Form {
+	AltForm {
 		LazyVGrid(columns: gridItemLayout) {
 			PowerChannelCompactWidget(name: "Solar", voltage: 12.48, current: 1250.5)
 			PowerChannelCompactWidget(name: "Channel 2", voltage: 5.15, current: 0.8)

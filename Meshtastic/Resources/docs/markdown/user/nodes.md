@@ -294,15 +294,4 @@ The mesh carries a few hundred bytes a second, so the terminal is built for shor
 
 Colors, bold, dim, underline and progress lines that redraw in place all work. Colors and dim text are adjusted to stay readable on light and dark backgrounds. Full-screen programs such as `vi` or `top` need more than the mesh can carry, so the app shows a notice instead of drawing them.
 
-### Where to Buy
-
-For devices with known purchase links, an **I want one** section appears below the hardware info. It shows the official vendor link and regional marketplace options (Amazon, Rokland, AliExpress, and others) sourced from [msh.to](https://msh.to).
-
-Marketplace links are filtered to your device region, so only stores that ship to your area are shown. Vendor links (directly from the device manufacturer) are always shown regardless of region.
-
-Some of these are affiliate links. The app says so — product links may be affiliate links, and purchases may earn Meshtastic a commission. In the **I want one** section the disclosure sits in small print below the links; the full directory at **Settings → Device Links** shows it above them.
-
-> **Tip — No purchase links shown**
-> Purchase links require an internet connection on first launch and after clearing app data. Connect the app to update the device catalog.
-
 [Device Configuration Docs →](https://meshtastic.org/docs/configuration/radio/device/)

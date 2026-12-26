@@ -95,102 +95,16 @@ enum SettingsSearchCatalogue {
 		.init(
 			destination: .appSettings,
 			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "App Settings", comment: "Settings section"),
+			sectionTitle: String(localized: "Connection", comment: "Settings section"),
 			listSection: .general,
-			label: String(localized: "Administration", comment: "Settings control"),
+			label: String(localized: "Manage other radios", comment: "Settings control"),
 			requiresConnection: false),
 		.init(
 			destination: .appSettings,
 			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "App Settings", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Usage and Crash Data", comment: "Settings control"),
-			keywords: [String(localized: "analytics", comment: "Search keyword"), String(localized: "telemetry", comment: "Search keyword"), String(localized: "privacy", comment: "Search keyword")],
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "App Settings", comment: "Settings section"),
+			sectionTitle: String(localized: "Connection", comment: "Settings section"),
 			listSection: .general,
 			label: String(localized: "Automatically Connect", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "App Settings", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "App Icon", comment: "Settings control"),
-			keywords: [String(localized: "icon", comment: "Search keyword"), String(localized: "appearance", comment: "Search keyword")],
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Node List Density", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Power", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Last Heard Time", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Relative Last Heard Time", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Distance and Bearing", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Hops Away", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Signal (Direct Only)", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Channel", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Device Role", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Node Layout", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Log Icons", comment: "Settings control"),
 			requiresConnection: false),
 		.init(
 			destination: .appSettings,
@@ -220,13 +134,6 @@ enum SettingsSearchCatalogue {
 			sectionTitle: String(localized: "App Data", comment: "Settings section"),
 			listSection: .general,
 			label: String(localized: "Reset App Settings", comment: "Settings control"),
-			requiresConnection: false),
-		.init(
-			destination: .appSettings,
-			screenTitle: String(localized: "App Settings", comment: "Settings screen"),
-			sectionTitle: String(localized: "Documentation Translations", comment: "Settings section"),
-			listSection: .general,
-			label: String(localized: "Participate in Distributed Translations", comment: "Settings control"),
 			requiresConnection: false),
 
 		// MARK: Backup Management
@@ -269,15 +176,6 @@ enum SettingsSearchCatalogue {
 			listSection: .configure,
 			label: String(localized: "Ringtone Transfer Language", comment: "Settings control"),
 			requiresConnection: true),
-
-		// MARK: Device Links
-		.init(
-			destination: .deviceLinks,
-			screenTitle: String(localized: "Device Links", comment: "Settings screen"),
-			listSection: .developers,
-			label: String(localized: "Device Links", comment: "Settings control"),
-			requiresConnection: false,
-			requiresDeveloperBuild: true),
 
 		// MARK: Local Mesh Discovery
 		.init(

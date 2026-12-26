@@ -30,6 +30,8 @@ struct SettingsNodeSnapshot: Identifiable, Equatable {
 	let userIsPkiEncrypted: Bool
 	let role: Int32?
 	let regionCode: Int?
+	/// The modem preset's name, or "Custom". Nil until the radio has sent its LoRa settings.
+	let presetName: String?
 	let excludedModules: Int
 	/// The node's own reported firmware, for the module version gates.
 	let firmwareVersion: String?
@@ -98,8 +100,12 @@ struct SettingsNodeSnapshot: Identifiable, Equatable {
 			loRaConfig.modelContext != nil,
 			!loRaConfig.isDeleted {
 			regionCode = Int(loRaConfig.regionCode)
+			presetName = loRaConfig.usePreset
+				? ModemPresets(rawValue: Int(loRaConfig.modemPreset))?.description
+				: String(localized: "Custom", comment: "LoRa preset shown when the radio uses its own modem settings")
 		} else {
 			regionCode = nil
+			presetName = nil
 		}
 
 		if let metadata = node.metadata,
@@ -124,10 +130,7 @@ struct SettingsNodeSnapshot: Identifiable, Equatable {
 
 struct Settings: View {
 	@Environment(\.modelContext) private var context
-	@Environment(\.colorScheme) private var colorScheme
 	@EnvironmentObject var accessoryManager: AccessoryManager
-	@Environment(\.openRadioSetup) private var openRadioSetup
-	@ObservedObject private var appUpdates = AppUpdateChecker.shared
 	/// Node snapshots for the admin picker / config gating, refreshed on a throttled cadence (see the
 	/// `.task` in `body`) instead of a live `@Query`. A live query re-evaluated this whole view's
 	/// `body` on every node write — and TabView keeps Settings alive on other tabs, so under heavy
@@ -175,30 +178,6 @@ struct Settings: View {
 		return nodeSnapshot(for: nodeNum)
 	}
 
-	// The module-support helpers take a pre-resolved node snapshot + excluded-modules bitmask so
-	// `moduleConfigurationSection` can compute them ONCE per render. They used to read the
-	// `moduleConfigurationNode` computed property (a linear scan over the full node snapshot
-	// plus a `.metadata` relationship fault) on every call, and the section calls them ~28×
-	// per render — which, under live ingestion re-rendering, pegged the main thread.
-	private func showsAnyModuleConfiguration(node: SettingsNodeSnapshot?, excludedModules: Int) -> Bool {
-		isAnySupported([
-			.ambientlightingConfig,
-			.audioConfig,
-			.cannedmsgConfig,
-			.detectionsensorConfig,
-			.extnotifConfig,
-			.mqttConfig,
-			.neighborinfoConfig,
-			.rangetestConfig,
-			.paxcounterConfig,
-			.serialConfig,
-			.storeforwardConfig,
-			.telemetryConfig
-		], excludedModules: excludedModules)
-			|| isTAKModuleSupported(node)
-			|| isMeshBeaconModuleSupported(node)
-	}
-
 	/// The `ModuleConfig` field tag for each module whose settings this screen offers.
 	/// The schema states on that field which firmware first reads the module, so the
 	/// version lives upstream instead of being written out here.
@@ -239,422 +218,148 @@ struct Settings: View {
 		return NodeInfoEntity.firmware(node?.firmwareVersion, isAtLeast: since)
 	}
 
-	private func isAnySupported(_ modules: [ExcludedModules], excludedModules: Int) -> Bool {
-		return modules.contains { isModuleSupported($0, excludedModules: excludedModules) }
+	// MARK: Views
+
+	/// The node whose settings are on screen: the one picked for remote access, else the connected radio.
+	private var editsConnectedRadio: Bool { selectedNode == 0 || selectedNode == preferredNodeNum }
+
+	@ViewBuilder
+	private var radioRows: some View {
+		let snapshot = nodeSnapshot(for: preferredNodeNum)
+		if let snapshot {
+			if snapshot.isManaged {
+				Section {
+					Label("This radio is managed and can only be changed by a remote admin.", systemImage: "lock.shield")
+						.font(.callout)
+						.foregroundStyle(AltColor.text)
+						.listRowBackground(AltColor.surface)
+				}
+			} else {
+				if accessoryManager.isConnected, snapshot.canRemoteAdmin {
+					remoteAccessSection
+				}
+				configurationRows(connected: snapshot, target: moduleConfigurationNode ?? snapshot)
+			}
+		}
+		Section {
+			row("Mesh tools", detail: String(localized: "Discovery, trace routes, range test"), .compass, .meshTools)
+			row("Firmware & backup", detail: String(localized: "Updates and saved settings"), .refresh, .firmwareBackup)
+			row("App", detail: String(localized: "Preferences, widgets, help, logs"), .knob, .app)
+		}
 	}
 
-	private func isTAKModuleSupported(_ node: SettingsNodeSnapshot?) -> Bool {
-		guard let node else { return false }
-		// The role says whether TAK is relevant to this node; the schema says whether the
-		// firmware reads the config at all. Without the second, setting the role on an
-		// older radio opened a screen whose settings it ignores.
-		guard firmwareReadsModule(tag: ModuleField.tak, node: node) else { return false }
-		if node.hasTAKConfig {
-			return true
-		}
+	private func row(_ title: LocalizedStringKey, detail: String?, _ icon: AltIcon, _ destination: SettingsNavigationState) -> RadioRow {
+		RadioRow(title: title, detail: detail, icon: icon, destination: destination)
+	}
 
-		guard let roleValue = node.role,
-			  let deviceRole = DeviceRoles(rawValue: Int(roleValue)) else {
+	@ViewBuilder
+	private func configurationRows(connected: SettingsNodeSnapshot, target: SettingsNodeSnapshot) -> some View {
+		Section {
+			row("Name", detail: target.userLongName?.addingVariationSelectors, .person, .user)
+			row("Region & preset", detail: regionDetail(target), .tower, .lora)
+			row("Channels", detail: String(localized: "Who you share messages with"), .channel, .channels)
+				.disabled(!editsConnectedRadio)
+			row("Location", detail: String(localized: "What you share and how often"), .location, .position)
+			row("Security", detail: String(localized: "Keys and remote access"), .shield, .security)
+			row("Device & power", detail: String(localized: "Role, display, battery, Bluetooth, Wi-Fi"), .chip, .devicePower)
+			row("Sounds & alerts", detail: String(localized: "Buzzer, ringtone, lights"), .bell, .soundsAlerts)
+		} header: {
+			VStack(alignment: .leading, spacing: 2) {
+				SectionTitle(editsConnectedRadio ? "Radio settings" : "Remote radio settings")
+				if !accessoryManager.isConnected {
+					Text("Connect your radio to change these.")
+						.font(.footnote)
+						.foregroundStyle(AltColor.textSecondary)
+						.textCase(nil)
+				}
+			}
+		} footer: {
+			if accessoryManager.isConnected, let limit = dutyCycle(of: connected) {
+				Text("Your region lets a radio send for \(limit)% of each hour. It stops sending when it reaches the limit, so keep position and telemetry intervals long.")
+			}
+		}
+		.disabled(!accessoryManager.isConnected)
+		Section {
+			row("Messaging extras", detail: String(localized: "Quick replies, store & forward"), .messages, .messagingExtras)
+			row("Sensors", detail: String(localized: "Telemetry, detection, people counter"), .sensors, .sensors)
+			row("Integrations", detail: String(localized: "MQTT, TAK, serial"), .globe, .integrations)
+		}
+		.disabled(!accessoryManager.isConnected)
+	}
+
+	private func regionDetail(_ node: SettingsNodeSnapshot) -> String? {
+		guard let code = node.regionCode, let region = RegionCodes(rawValue: code) else { return nil }
+		guard region != .unset else { return String(localized: "Region not set") }
+		return [region.topic, node.presetName].compactMap { $0 }.joined(separator: " · ")
+	}
+
+	/// The share of each hour the region allows, where it's limited. Licensed operators are exempt.
+	private func dutyCycle(of node: SettingsNodeSnapshot) -> Int? {
+		guard !node.userIsLicensed, let code = node.regionCode, let region = RegionCodes(rawValue: code),
+			  region.dutyCycle > 0, region.dutyCycle < 100 else { return nil }
+		return region.dutyCycle
+	}
+
+	private var remoteAccessSection: some View {
+		Section {
+			Picker("Settings for", selection: $selectedNode) {
+				if selectedNode == 0 {
+					Text("Choose a radio").tag(0)
+				}
+				ForEach(sortedNodes) { node in
+					let name = node.userLongName?.addingVariationSelectors ?? "Unknown".localized
+					if node.num == accessoryManager.activeDeviceNum ?? 0 {
+						Text("\(name) (this radio)").tag(Int(node.num))
+					} else if node.canRemoteAdmin && node.hasSessionPasskey {
+						Text("\(name) (remote access on)").tag(Int(node.num))
+					} else if node.canRemoteAdmin && node.userIsPkiEncrypted {
+						Text("Request remote access: \(name)").tag(Int(node.num))
+					}
+				}
+			}
+			.pickerStyle(.navigationLink)
+			.font(.alt(.body))
+			.listRowBackground(AltColor.surface)
+			.onChange(of: selectedNode) { _, newValue in
+				handleSelectedNodeChange(newValue)
+			}
+		}
+	}
+
+	/// Whether a screen inside a group applies to the radio being edited and to this build.
+	private func isAvailable(_ destination: SettingsNavigationState) -> Bool {
+		let node = moduleConfigurationNode
+		let excluded = node?.excludedModules ?? 0
+		func supports(_ module: ExcludedModules) -> Bool { isModuleSupported(module, excludedModules: excluded) }
+		// The radio's own module settings need a radio; what the app keeps doesn't.
+		let hasRadio = node != nil && accessoryManager.isConnected && !connectedNodeIsManaged
+		switch destination {
+		case .ambientLighting: return supports(.ambientlightingConfig)
+		case .audio: return supports(.audioConfig)
+		case .cannedMessages: return supports(.cannedmsgConfig)
+		case .detectionSensor: return supports(.detectionsensorConfig)
+		case .externalNotification, .ringtone: return supports(.extnotifConfig)
+		case .mqtt: return supports(.mqttConfig)
+		case .paxCounter: return supports(.paxcounterConfig)
+		case .serial: return supports(.serialConfig)
+		case .storeAndForward: return supports(.storeforwardConfig)
+		case .telemetry: return supports(.telemetryConfig)
+		case .neighborInfo: return hasRadio && supports(.neighborinfoConfig)
+		case .rangeTest: return hasRadio && supports(.rangetestConfig)
+		case .meshBeacon: return hasRadio && isMeshBeaconModuleSupported(node)
+		case .firmwareUpdates: return editsConnectedRadio
+		case .backupManagement, .coreDataBrowser, .appFiles: return showsDevelopersSection
+		case .tools:
+			#if !targetEnvironment(macCatalyst) && !os(visionOS)
+			if #available(iOS 18, *) { return showsDevelopersSection && NFCReader.isAvailable }
+			#endif
 			return false
+		default: return true
 		}
-
-		return deviceRole == .tak || deviceRole == .takTracker
 	}
 
 	private var showsDevelopersSection: Bool {
 		Bundle.main.isDebug || Bundle.main.isTestFlight
-	}
-
-	// MARK: Views
-
-	var radioConfigurationSection: some View {
-		Section("Radio Configuration") {
-			// The guided setup for the connected radio: region, preset and name. Not offered
-			// while a remote node is selected; it only ever writes to the connected radio.
-			if accessoryManager.isConnected, let deviceNum = accessoryManager.activeDeviceNum,
-			   selectedNode == 0 || selectedNode == preferredNodeNum {
-				Button {
-					openRadioSetup(deviceNum)
-				} label: {
-					// Set Up Radio until the radio has a region, Edit Radio Settings after.
-					if accessoryManager.connectedLoRaRegionCode == RegionCodes.unset.rawValue {
-						Label {
-							Text("Set Up Radio")
-						} icon: {
-							Image(systemName: "checklist")
-						}
-					} else {
-						Label {
-							Text("Edit Radio Settings")
-						} icon: {
-							Image(systemName: "slider.horizontal.3")
-						}
-					}
-				}
-			}
-			let node = nodeSnapshot(for: preferredNodeNum)
-			if let node,
-				let regionCode = node.regionCode,
-				let rc = RegionCodes(rawValue: regionCode),
-				!node.userIsLicensed,
-				rc.dutyCycle > 0 && rc.dutyCycle < 100 {
-				Label {
-					Text("Hourly Duty Cycle")
-				} icon: {
-					Image(systemName: "clock.arrow.circlepath")
-						.symbolRenderingMode(.hierarchical)
-						.foregroundColor(.red)
-				}
-				Text("Your region has a \(rc.dutyCycle)% hourly duty cycle, your radio will stop sending packets when it reaches the hourly limit.")
-					.foregroundColor(.orange)
-					.font(.caption)
-				Text("Limit all periodic broadcast intervals especially telemetry and position. If you need to increase hops, do it on nodes at the edges, not the ones in the middle. MQTT is not advised when you are duty cycle restricted because the gateway node is then doing all the work.")
-					.font(.caption2)
-					.foregroundColor(.gray)
-			}
-
-			NavigationLink(value: SettingsNavigationState.lora) {
-				Label {
-					Text("LoRa")
-				} icon: {
-					Image(systemName: "dot.radiowaves.left.and.right")
-						.rotationEffect(.degrees(-90))
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.channels) {
-				Label {
-					Text("Channels")
-				} icon: {
-					Image(systemName: "fibrechannel")
-				}
-			}
-			.disabled(selectedNode > 0 && selectedNode != preferredNodeNum)
-
-			NavigationLink(value: SettingsNavigationState.security) {
-				Label {
-					Text("Security")
-				} icon: {
-					Image(systemName: "lock.shield")
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.shareQRCode) {
-				Label {
-					Text("Share QR Code")
-				} icon: {
-					Image(systemName: "qrcode")
-				}
-			}
-			.disabled(selectedNode > 0 && selectedNode != preferredNodeNum)
-		}
-	}
-
-	var deviceConfigurationSection: some View {
-		Section("Device Configuration") {
-			NavigationLink(value: SettingsNavigationState.user) {
-				Label {
-					Text("User")
-				} icon: {
-					Image(systemName: "person.crop.rectangle.fill")
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.bluetooth) {
-				Label {
-					Text("Bluetooth")
-				} icon: {
-					Image(systemName: "antenna.radiowaves.left.and.right")
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.device) {
-				Label {
-					Text("Device")
-				} icon: {
-					Image(systemName: "flipphone")
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.display) {
-				Label {
-					Text("Display")
-				} icon: {
-					Image(systemName: "display")
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.network) {
-				Label {
-					Text("Network")
-				} icon: {
-					Image(systemName: "network")
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.position) {
-				Label {
-					Text("Position")
-				} icon: {
-					Image(systemName: "location")
-				}
-			}
-
-			NavigationLink(value: SettingsNavigationState.power) {
-				Label {
-					Text("Power")
-				} icon: {
-					Image(systemName: "bolt.fill")
-				}
-			}
-		}
-	}
-
-	var moduleConfigurationSection: some View {
-		// Resolve the target node and its excluded-modules bitmask ONCE per render, then feed
-		// them to the cheap per-module checks below (formerly each re-scanned the node @Query
-		// and re-faulted metadata — ~28× per render).
-		let node = moduleConfigurationNode
-		let excludedModules = node?.excludedModules ?? 0
-		return Section {
-			if isModuleSupported(.ambientlightingConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.ambientLighting) {
-					Label {
-						Text("Ambient Lighting")
-					} icon: {
-						Image(systemName: "light.max")
-					}
-				}
-			}
-
-			if isModuleSupported(.audioConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.audio) {
-					Label {
-						Text("Audio")
-					} icon: {
-						Image(systemName: "waveform")
-					}
-				}
-			}
-
-			if isModuleSupported(.cannedmsgConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.cannedMessages) {
-					Label {
-						Text("Canned Messages")
-					} icon: {
-						Image(systemName: "list.bullet.rectangle.fill")
-					}
-				}
-			}
-
-			if isModuleSupported(.detectionsensorConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.detectionSensor) {
-					Label {
-						Text("Detection Sensor")
-					} icon: {
-						Image(systemName: "sensor")
-					}
-				}
-			}
-
-			if isMeshBeaconModuleSupported(node) {
-				NavigationLink(value: SettingsNavigationState.meshBeacon) {
-					Label {
-						Text("Mesh Beacon")
-					} icon: {
-						Image(systemName: "dot.radiowaves.left.and.right")
-					}
-				}
-			}
-
-			if isModuleSupported(.extnotifConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.externalNotification) {
-					Label {
-						Text("External Notification")
-					} icon: {
-						Image(systemName: "megaphone")
-					}
-				}
-			}
-
-			if isModuleSupported(.mqttConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.mqtt) {
-					Label {
-						Text("MQTT")
-					} icon: {
-						Image(systemName: "dot.radiowaves.up.forward")
-					}
-				}
-			}
-
-			if isModuleSupported(.neighborinfoConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.neighborInfo) {
-					Label {
-						Text("Neighbor Info")
-					} icon: {
-						Image(systemName: "network")
-					}
-				}
-			}
-
-			if isModuleSupported(.rangetestConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.rangeTest) {
-					Label {
-						Text("Range Test")
-					} icon: {
-						Image(systemName: "point.3.connected.trianglepath.dotted")
-					}
-				}
-			}
-
-			if isModuleSupported(.paxcounterConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.paxCounter) {
-					Label {
-						Text("PAX Counter")
-					} icon: {
-						Image(systemName: "figure.walk.motion")
-					}
-				}
-			}
-
-			if isModuleSupported(.extnotifConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.ringtone) {
-					Label {
-						Text("Ringtone")
-					} icon: {
-						Image(systemName: "music.note.list")
-					}
-				}
-			}
-
-			if isModuleSupported(.serialConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.serial) {
-					Label {
-						Text("Serial")
-					} icon: {
-						Image(systemName: "terminal")
-					}
-				}
-			}
-
-			if isModuleSupported(.storeforwardConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.storeAndForward) {
-					Label {
-						Text("Store & Forward")
-					} icon: {
-						Image(systemName: "envelope.arrow.triangle.branch")
-					}
-				}
-			}
-
-			// Module Configuration → TAK routes to the combined TAK Server page
-			// (TAKServerConfig). That screen renders the firmware module config
-			// (team / role identity, via the embedded TAKIdentitySection) at
-			// the top, and the in-app TAK Server controls (Enable, channel,
-			// mTLS certificates, data package export) below it. The TAK
-			// section at the bottom of this screen links to the same view.
-			NavigationLink(value: SettingsNavigationState.tak) {
-				Label {
-					Text("TAK Server")
-				} icon: {
-					Image(systemName: "target")
-				}
-			}
-
-			if isModuleSupported(.telemetryConfig, excludedModules: excludedModules) {
-				NavigationLink(value: SettingsNavigationState.telemetry) {
-					Label {
-						Text("Telemetry")
-					} icon: {
-						Image(systemName: "chart.xyaxis.line")
-					}
-				}
-			}
-
-			if !showsAnyModuleConfiguration(node: node, excludedModules: excludedModules) {
-				Text("This node does not support any configurable modules.")
-					.foregroundColor(.secondary)
-			}
-		} header: {
-			Text("Module Configuration")
-		}
-	}
-
-	/// Android shows this only while the local radio is the target; a remote admin
-	/// session backs up nothing this phone is holding.
-	@ViewBuilder
-	var backupRestoreSection: some View {
-		if selectedNode == 0 || selectedNode == preferredNodeNum {
-			BackupRestoreSection(isManaged: connectedNodeIsManaged)
-		}
-	}
-
-	var loggingSection: some View {
-		Section(header: Text("Logging")) {
-			NavigationLink(value: SettingsNavigationState.debugLogs) {
-				Label {
-					Text("Logs")
-				} icon: {
-					Image(systemName: "scroll")
-				}
-			}
-			NavigationLink(value: SettingsNavigationState.traceRoutes) {
-				Label {
-					Text("Trace Routes")
-				} icon: {
-					Image(systemName: "point.3.connected.trianglepath.dotted")
-				}
-			}
-		}
-	}
-
-	var developersSection: some View {
-		Section(header: Text("Developers")) {
-			NavigationLink(value: SettingsNavigationState.backupManagement) {
-				Label {
-					Text("Backup Management")
-				} icon: {
-					Image(systemName: "externaldrive")
-				}
-			}
-			NavigationLink(value: SettingsNavigationState.coreDataBrowser) {
-				Label {
-					Text("Data Browser")
-				} icon: {
-					Image(systemName: "tablecells")
-				}
-			}
-			NavigationLink(value: SettingsNavigationState.deviceLinks) {
-				Label {
-					Text("Device Links")
-				} icon: {
-					Image(systemName: "link")
-				}
-			}
-			NavigationLink(value: SettingsNavigationState.appFiles) {
-				Label {
-					Text("App Files")
-				} icon: {
-					Image(systemName: "folder")
-				}
-			}
-			// NFC actions only, now that backup and restore live on the Settings list. The
-			// entry point was widened to "or connected" while import/export were in here,
-			// because this gate otherwise hid them entirely on iPad, Mac and the Simulator.
-			#if !targetEnvironment(macCatalyst) && !os(visionOS)
-			if #available(iOS 18, *) {
-				if NFCReader.isAvailable {
-					NavigationLink(value: SettingsNavigationState.tools) {
-						Label {
-							Text("Tools")
-						} icon: {
-							Image(systemName: "hammer")
-						}
-					}
-				}
-			}
-			#endif
-		}
 	}
 
 	private var isSearching: Bool {
@@ -698,12 +403,8 @@ struct Settings: View {
 		NavigationStack(
 			path: $router.settingsPath
 		) {
-			let node = nodeSnapshot(for: preferredNodeNum)
-			List {
+			RadioList(isSearching: isSearching) {
 				if isSearching {
-					// Results replace the whole list, not just the config sections.
-					// Leaving the standalone links and the node picker above them
-					// pushed results off the top of the screen and read as broken.
 					SettingsSearchResultsView(
 						results: searchResults,
 						docs: DocumentationSearch.search(searchText),
@@ -714,147 +415,7 @@ struct Settings: View {
 						}
 					)
 				} else {
-				if let release = appUpdates.available {
-					Link(destination: release.storeURL) {
-						Label {
-							VStack(alignment: .leading, spacing: 2) {
-								Text("Update Available", comment: "Settings row shown while a newer app version is on the App Store")
-								Text("Version \(release.version) is on the App Store.", comment: "Settings update row; the value is the new app version")
-									.font(.caption)
-									.foregroundStyle(.secondary)
-							}
-						} icon: {
-							Image(systemName: "arrow.down.app")
-						}
-					}
-				}
-				NavigationLink(value: SettingsNavigationState.about) {
-					Label {
-						Text("About Meshtastic")
-					} icon: {
-						Image(systemName: "questionmark.app")
-					}
-				}
-
-				NavigationLink(value: SettingsNavigationState.helpDocs) {
-					Label {
-						Text("Help & Documentation")
-					} icon: {
-						Image(systemName: "book.pages")
-					}
-				}
-
-				NavigationLink(value: SettingsNavigationState.appSettings) {
-					Label {
-						Text("App Settings")
-					} icon: {
-						Image(systemName: "gearshape")
-					}
-				}
-				NavigationLink(value: SettingsNavigationState.localMeshDiscovery) {
-					Label {
-						Text("Local Mesh Discovery")
-					} icon: {
-						Image(systemName: "antenna.radiowaves.left.and.right")
-					}
-				}
-				NavigationLink(value: SettingsNavigationState.routes) {
-					Label {
-						Text("Routes")
-					} icon: {
-						Image(systemName: "road.lanes.curved.right")
-					}
-				}
-
-				NavigationLink(value: SettingsNavigationState.routeRecorder) {
-					Label {
-						Text("Route Recorder")
-					} icon: {
-						Image(systemName: "record.circle")
-							.foregroundColor(.red)
-					}
-				}
-				NavigationLink(value: SettingsNavigationState.firmwareUpdates) {
-					Label {
-						Text("Firmware Updates")
-					} icon: {
-						Image(systemName: "arrow.up.arrow.down.square")
-					}
-				}
-				.disabled(selectedNode > 0 && selectedNode != preferredNodeNum)
-
-				// A managed radio hides the configuration sections; say why instead of
-				// showing nothing (same message as Android).
-				if let node, node.isManaged, accessoryManager.isConnected {
-					Section("Configure") {
-						Label("This radio is managed and can only be changed by a remote admin.", systemImage: "lock.shield")
-							.font(.callout)
-							.foregroundStyle(.orange)
-					}
-					// The configuration sections are hidden on a managed radio, but backup and
-					// restore still belong on screen: Android shows them disabled with the
-					// reason rather than leaving the user to wonder where they went.
-					backupRestoreSection
-				}
-				if let node, !node.isManaged {
-					if accessoryManager.isConnected {
-						Section("Configure") {
-							if node.canRemoteAdmin {
-								Picker("Node", selection: $selectedNode) {
-									if selectedNode == 0 {
-										Text("Connect to a Node").tag(0)
-									}
-									ForEach(sortedNodes) { node in
-										/// Connected Node
-										if node.num == accessoryManager.activeDeviceNum ?? 0 {
-											Label {
-												Text("Connected") + Text(verbatim: ": \(node.userLongName?.addingVariationSelectors ?? "Unknown".localized)")
-											} icon: {
-												accessoryManager.activeConnection?.device.transportType.icon ?? Image(systemName: "questionmark.circle")
-											}
-											.tag(Int(node.num))
-										} else if node.canRemoteAdmin && node.hasSessionPasskey {
-											Label {
-												Text("Remote PKI Admin: \(node.userLongName ?? "Unknown".localized)")
-											} icon: {
-												Image(systemName: "av.remote")
-											}
-											.font(.caption2)
-											.tag(Int(node.num))
-										} else if node.canRemoteAdmin && node.userIsPkiEncrypted {
-											Label {
-												Text("Request PKI Admin: \(node.userLongName?.addingVariationSelectors ?? "Unknown".localized)")
-											} icon: {
-												Image(systemName: "rectangle.and.hand.point.up.left")
-											}
-											.tag(Int(node.num))
-									}
-								}
-								}
-								.pickerStyle(.navigationLink)
-								.onChange(of: selectedNode) { _, newValue in
-									handleSelectedNodeChange(newValue)
-								}
-								TipView(AdminChannelTip(), arrowEdge: .top)
-									.tipViewStyle(PersistentTipStyle())
-									.tipBackground(colorScheme == .dark ? Color(.systemBackground) : Color(.secondarySystemBackground))
-									.listRowSeparator(.hidden)
-							} else {
-								if accessoryManager.isConnected {
-									Text("Connected Node \(node.userLongName?.addingVariationSelectors ?? "Unknown".localized)")
-								}
-							}
-						}
-					}
-					radioConfigurationSection
-					deviceConfigurationSection
-					moduleConfigurationSection
-					backupRestoreSection
-					loggingSection
-					if showsDevelopersSection {
-						developersSection
-					}
-				}
+					radioRows
 				}
 			}
 			.searchable(
@@ -937,8 +498,6 @@ struct Settings: View {
 						AppData()
 					case .firmwareUpdates:
 						Firmware(node: node)
-					case .deviceLinks:
-						DeviceLinkDirectory()
 					case .tools:
 						if #available(iOS 18, *) {
 							Tools()
@@ -957,9 +516,17 @@ struct Settings: View {
 						DocBrowserView(initialSearch: searchText)
 					case .backupManagement:
 						BackupManagement()
+					case .devicePower, .soundsAlerts, .messagingExtras, .sensors, .integrations, .meshTools, .firmwareBackup, .app:
+						RadioGroupView(
+							group: destination,
+							isAvailable: isAvailable,
+							isManaged: connectedNodeIsManaged,
+							// A remote radio's settings aren't what this phone would back up.
+							showsBackup: editsConnectedRadio
+						)
 					}
 				}
-				.trackScreen(destination.screenName)
+				.altScreen()
 				// Handed to the pushed screen itself: the schema-driven ones scroll to
 				// the control a search result named and take it, so going back and
 				// returning does not scroll again. Set on the destination rather than on
@@ -1009,12 +576,12 @@ struct Settings: View {
 					setSelectedNode(to: UserDefaults.preferredPeripheralNum)
 				}
 			}
-			.task(id: router.selectedTab) {
+			.task(id: router.rootTab) {
 				// Refresh the node snapshot on a gentle cadence, and only while Settings is
 				// the frontmost tab — the stale snapshot is invisible from other tabs, this
 				// task re-fires on every tab switch (so the guard comes first), and switching
 				// here restarts it for an immediate refresh.
-				guard router.selectedTab == .settings else { return }
+				guard router.rootTab == .radio else { return }
 				refreshNodes()
 				while !Task.isCancelled {
 					do {
@@ -1026,13 +593,7 @@ struct Settings: View {
 					refreshNodes()
 				}
 			}
-			.navigationTitle("Settings")
-			.toolbar {
-				ToolbarItem(placement: .topBarLeading) {
-					MeshtasticLogo().onLongPressGesture(minimumDuration: 1.0) {
-					}
-				}
-			}
+			.navigationTitle("Radio")
 		}
 	}
 

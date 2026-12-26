@@ -56,8 +56,8 @@ struct MeshTraceRouteWidget: Widget {
 			MeshTraceRouteWidgetView(entry: entry)
 				.containerBackground(for: .widget) { RouteStyle.background }
 				.environment(\.colorScheme, .dark)
-				.widgetURL(entry.route.flatMap { URL(string: "meshtastic:///map?tracerouteId=\($0.routeId)") }
-					?? URL(string: "meshtastic:///nodes"))
+				.widgetURL(entry.route.flatMap { URL(string: "altmesh:///map?tracerouteId=\($0.routeId)") }
+					?? URL(string: "altmesh:///nodes"))
 		}
 		.configurationDisplayName("Trace Route")
 		.description("Your most recent trace route, requested or seen on the mesh.")

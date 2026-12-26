@@ -49,9 +49,6 @@ struct ContentView: View {
 	@State private var connectLink: ConnectLink?
 	@State private var isShowingConnectLink = false
 	@Environment(\.scenePhase) private var scenePhase
-	@ObservedObject private var appUpdates = AppUpdateChecker.shared
-	/// The newer App Store version the update sheet is showing.
-	@State private var appUpdateRelease: AppStoreRelease?
 
 	init(appState: AppState, router: Router) {
 		self.appState = appState
@@ -59,12 +56,6 @@ struct ContentView: View {
 	}
 
 	var body: some View {
-		appUpdateTriggers(watchingState)
-	}
-
-	/// The presentations plus what opens and closes them, split out of `body` so the
-	/// compiler can type-check it in time.
-	private var watchingState: some View {
 		presentations
 			.onAppear {
 				// Trust the first-launch flag only when this process can actually read it. Launched
@@ -87,18 +78,10 @@ struct ContentView: View {
 				// user interaction (fullScreenCover has no interactive dismiss and
 				// LockdownSheet exposes no dismiss control), so this is the only path
 				// that shows or hides it.
-				if active, appUpdateRelease != nil {
-					appUpdateRelease = nil
-					return
-				}
 				isShowingLockdownGate = active
 			}
 			.onChange(of: accessoryManager.firmwareUpdateRequired) { _, required in
 				// Same rule as the lockdown gate: only the manager's state opens or closes it.
-				if required, appUpdateRelease != nil {
-					appUpdateRelease = nil
-					return
-				}
 				isShowingFirmwareGate = required
 			}
 			.onChange(of: UserDefaults.showDeviceOnboarding) {_, newValue in
@@ -164,16 +147,6 @@ struct ContentView: View {
 					DeviceOnboarding()
 				}
 			)
-			// A gate that came up while the update sheet was open was held back until it closed,
-			// since a cover can't open over the sheet. So were the radio setup flow and connect links.
-			.hostedSheet(item: $appUpdateRelease, onDismiss: {
-				isShowingLockdownGate = isLockdownGateActive
-				isShowingFirmwareGate = accessoryManager.firmwareUpdateRequired
-				presentRadioSetupIfNeeded()
-				presentConnectLinkIfReady()
-			}) { release in
-				AppUpdateSheet(release: release)
-			}
 			.hostedSheet(item: $radioSetupRequest) { request in
 				RadioSetupFlow(nodeNum: request.nodeNum)
 					.environmentObject(accessoryManager)
@@ -186,7 +159,6 @@ struct ContentView: View {
 			// in the firmware gate's header on every launch with an old-firmware radio (#2846).
 			.fullScreenCover(isPresented: $isShowingLockdownGate) {
 				LockdownSheet()
-					.trackScreen(.lockdown)
 					.environmentObject(accessoryManager)
 					.environmentObject(lockdown)
 			}
@@ -197,31 +169,12 @@ struct ContentView: View {
 			}
 	}
 
-	/// Opens the update sheet when the last thing in its way closes, and checks the App Store
-	/// when the app comes to the foreground.
-	private func appUpdateTriggers(_ content: some View) -> some View {
-		content
-			.onChange(of: appUpdates.available) { _, _ in presentAppUpdateIfReady() }
-			.onChange(of: isShowingDeviceOnboardingFlow) { _, _ in presentAppUpdateIfReady() }
-			.onChange(of: isShowingLockdownGate) { _, _ in presentAppUpdateIfReady() }
-			.onChange(of: isShowingFirmwareGate) { _, _ in presentAppUpdateIfReady() }
-			.onChange(of: radioSetupRequest == nil) { _, _ in presentAppUpdateIfReady() }
-			.onChange(of: isShowingConnectLink) { _, _ in presentAppUpdateIfReady() }
-			.onChange(of: scenePhase) { _, phase in
-				if phase == .active { Task { await appUpdates.checkIfDue() } }
-			}
-			.task {
-				presentAppUpdateIfReady()
-				await appUpdates.checkIfDue()
-			}
-	}
-
 	// MARK: - Connect links
 
 	/// Asks about a connect link once the first-launch flow, which also asks for Bluetooth, is
 	/// closed. A link that came in during it waits in the router until then.
 	private func presentConnectLinkIfReady() {
-		guard !isShowingDeviceOnboardingFlow, !isShowingConnectLink, appUpdateRelease == nil, let link = router.connectLinkRequest else { return }
+		guard !isShowingDeviceOnboardingFlow, !isShowingConnectLink, let link = router.connectLinkRequest else { return }
 		router.connectLinkRequest = nil
 		connectLink = link
 		isShowingConnectLink = true
@@ -252,19 +205,6 @@ struct ContentView: View {
 		}
 	}
 
-	// MARK: - App update
-
-	/// Shows the update sheet once per App Store version, when nothing else is open.
-	private func presentAppUpdateIfReady() {
-		guard let release = appUpdates.available,
-			  release.version != UserDefaults.appUpdateShownVersion || AppUpdateChecker.isSimulatingUpdate,
-			  appUpdateRelease == nil, radioSetupRequest == nil, !isShowingConnectLink,
-			  !isShowingDeviceOnboardingFlow, !isShowingLockdownGate, !isShowingFirmwareGate,
-			  !appState.isDatabaseResetting else { return }
-		UserDefaults.appUpdateShownVersion = release.version
-		appUpdateRelease = release
-	}
-
 	// MARK: - Radio setup
 
 	/// Opens the radio setup flow on its own, once per radio, when the connected radio has no
@@ -272,7 +212,7 @@ struct ContentView: View {
 	/// flow opens, so one the user closes, or the app loses, never comes back by itself; the
 	/// Set Up Radio rows on Connect and Settings open it any time.
 	private func presentRadioSetupIfNeeded() {
-		guard radioSetupRequest == nil, appUpdateRelease == nil, let nodeNum = accessoryManager.activeDeviceNum else { return }
+		guard radioSetupRequest == nil, let nodeNum = accessoryManager.activeDeviceNum else { return }
 		let trigger = RadioSetupTrigger(
 			nodeNum: nodeNum,
 			regionCode: accessoryManager.connectedLoRaRegionCode,
@@ -307,17 +247,18 @@ struct ContentView: View {
 	/// (Datadog issue bb11da86, 100% iOS 17, all at ApplicationLaunch). Same family
 	/// as the lockdown-gate binding fixed above. iOS 17 binds `Router.selectedTab`
 	/// directly instead and forgoes tap-to-pop.
-	private var tabSelection: Binding<NavigationState.Tab> {
+	private var tabSelection: Binding<RootTab> {
 		Binding(
-			get: { router.selectedTab },
-			set: { newTab in
-				if newTab == router.selectedTab {
-					router.popToRoot(tab: newTab)
-				}
-				router.selectedTab = newTab
-			}
+			get: { router.rootTab },
+			set: { router.select($0) }
 		)
 	}
+
+	/// The iOS 17 tab selection, kept in step with the router by `onChange` rather than by a
+	/// binding with side effects. See `tabSelection`.
+	@State private var legacySelection: RootTab = .radio
+	/// Badges Radio while a radio is missing settings after an update.
+	@ObservedObject private var settingsKeeper = RadioSettingsKeeper.shared
 
 	// MARK: - Tab Content
 
@@ -435,106 +376,71 @@ struct ContentView: View {
 	private var tabContent: some View {
 		if #available(iOS 18.0, macCatalyst 18.0, *) {
 			TabView(selection: tabSelection) {
-				Tab("Messages", systemImage: "message", value: NavigationState.Tab.messages) {
-					Messages(
-						router: router,
-						unreadChannelMessages: $appState.unreadChannelMessages,
-						unreadDirectMessages: $appState.unreadDirectMessages
-					)
-					.trackScreen(NavigationState.Tab.messages.screenName)
+				Tab(value: RootTab.messages) {
+					content(for: .messages)
+				} label: {
+					label(for: .messages)
 				}
 				.badge(appState.totalUnreadMessages)
 
-				Tab("Nodes", image: "custom.mesh.radio", value: NavigationState.Tab.nodes) {
-					NodeList()
-						.trackScreen(NavigationState.Tab.nodes.screenName)
+				Tab(value: RootTab.nodes) {
+					content(for: .nodes)
+				} label: {
+					label(for: .nodes)
 				}
 
-				Tab("Map", systemImage: "map", value: NavigationState.Tab.map) {
-					MeshMapMK(router: router)
-						.trackScreen(NavigationState.Tab.map.screenName)
+				Tab(value: RootTab.radio) {
+					content(for: .radio)
+				} label: {
+					label(for: .radio)
 				}
-
-				Tab("Settings", systemImage: "gear", value: NavigationState.Tab.settings) {
-					Settings()
-						.trackScreen(NavigationState.Tab.settings.screenName)
-				}
-
-				Tab("Connect", systemImage: "link", value: NavigationState.Tab.connect) {
-					Connect(
-						router: router
-					)
-					.trackScreen(NavigationState.Tab.connect.screenName)
-				}
+				.badge(settingsKeeper.loss == nil ? 0 : 1)
 			}
 			#if targetEnvironment(macCatalyst)
 			.background(TabToolbarReset())
 			#endif
 		} else {
 			// iOS 17 gets the legacy TabView, which differs from iOS 18's `Tab` in two
-			// ways that matter here. Its selection is bound straight to the stored
-			// @Published value rather than the side-effecting `tabSelection` (so no
-			// tap-to-pop on 17), and each tab's content is built lazily instead of all
-			// five roots — and their @Query subscriptions — being constructed during
-			// first layout. `Tab`'s @ViewBuilder closure gives iOS 18+ that laziness
-			// for free. Datadog issue bb11da86 is an attribute-graph trap at first
-			// layout seen only on iOS 17; shrinking what that pass has to build is the
-			// mitigation, and it also cuts the tab-switch cost on 17.
-			TabView(selection: $router.selectedTab) {
-				ForEach(LegacyTab.allCases) { tab in
-					LegacyTabContent(tab: tab, isActive: router.selectedTab == tab.value) {
-						legacyContent(for: tab)
+			// ways that matter here. Its selection is bound to stored state rather than
+			// the side-effecting `tabSelection` (so no tap-to-pop on 17), and each tab's
+			// content is built lazily instead of every root — and their @Query
+			// subscriptions — being constructed during first layout. `Tab`'s @ViewBuilder
+			// closure gives iOS 18+ that laziness for free. Datadog issue bb11da86 is an
+			// attribute-graph trap at first layout seen only on iOS 17; shrinking what that
+			// pass has to build is the mitigation, and it also cuts the tab-switch cost on 17.
+			TabView(selection: $legacySelection) {
+				ForEach(RootTab.allCases) { tab in
+					LegacyTabContent(tab: tab, isActive: legacySelection == tab) {
+						content(for: tab)
 					}
-					.tabItem { tab.label }
-					.tag(tab.value)
-					.badge(tab == .messages ? appState.totalUnreadMessages : 0)
+					.tabItem { label(for: tab) }
+					.tag(tab)
+					.badge(tab == .messages ? appState.totalUnreadMessages : tab == .radio && settingsKeeper.loss != nil ? 1 : 0)
 				}
+			}
+			.onAppear { legacySelection = router.rootTab }
+			.onChange(of: router.selectedTab) { _, tab in legacySelection = RootTab(tab) }
+			.onChange(of: legacySelection) { _, tab in
+				if tab != router.rootTab { router.select(tab) }
 			}
 		}
 	}
 
-	/// Tabs for the iOS 17 legacy `TabView`, mirroring the iOS 18 `Tab` list.
-	private enum LegacyTab: String, CaseIterable, Identifiable {
-		case messages, nodes, map, settings, connect
-
-		var id: String { rawValue }
-
-		var value: NavigationState.Tab {
-			switch self {
-			case .messages: return .messages
-			case .nodes: return .nodes
-			case .map: return .map
-			case .settings: return .settings
-			case .connect: return .connect
-			}
-		}
-
-		@ViewBuilder
-		var label: some View {
-			switch self {
-			case .messages: Label("Messages", systemImage: "message")
-			case .nodes: Label("Nodes", image: "custom.mesh.radio")
-			case .map: Label("Map", systemImage: "map")
-			case .settings: Label("Settings", systemImage: "gear")
-			case .connect: Label("Connect", systemImage: "link")
-			}
-		}
+	private func label(for tab: RootTab) -> some View {
+		Label { Text(tab.title) } icon: { tab.icon.image }
 	}
 
 	@ViewBuilder
-	private func legacyContent(for tab: LegacyTab) -> some View {
+	private func content(for tab: RootTab) -> some View {
 		switch tab {
 		case .messages:
-			Messages(
-				router: router,
-				unreadChannelMessages: $appState.unreadChannelMessages,
-				unreadDirectMessages: $appState.unreadDirectMessages
-			)
-			.trackScreen(tab.value.screenName)
-		case .nodes: NodeList().trackScreen(tab.value.screenName)
-		case .map: MeshMapMK(router: router).trackScreen(tab.value.screenName)
-		case .settings: Settings().trackScreen(tab.value.screenName)
-		case .connect: Connect(router: router).trackScreen(tab.value.screenName)
+			Messages(router: router)
+				.environment(\.openRadio) { router.select(.radio) }
+		case .nodes:
+			NodesTab()
+				.environment(\.openRadio) { router.select(.radio) }
+		case .radio:
+			Settings()
 		}
 	}
 
@@ -579,7 +485,7 @@ struct DatabaseResettingPlaceholder: View {
 /// keeps it alive so its state survives further tab switches.
 ///
 /// The iOS 17 `TabView { A; B; C }` form constructs every tab's root immediately,
-/// which on this app means five view trees and their `@Query` subscriptions all
+/// which on this app means every tab's view tree and their `@Query` subscriptions all
 /// come up during first layout. iOS 18's `Tab(value:) { }` takes a closure and is
 /// lazy already, so this exists only for the iOS 17 path.
 private struct LegacyTabContent<Content: View>: View {

@@ -64,7 +64,7 @@ struct PacketAuthenticitySection: View {
 	}
 
 	var body: some View {
-		Section(header: Text("Packet Authenticity")) {
+		Section(header: SectionTitle("Packet Authenticity")) {
 			VStack(alignment: .leading) {
 				Picker("Protection Level", selection: $policy) {
 					ForEach(

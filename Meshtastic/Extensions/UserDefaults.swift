@@ -81,7 +81,6 @@ extension UserDefaults {
 		case mapReportingOptIn
 		case firstLaunch
 		case showDeviceOnboarding
-		case usageDataAndCrashReporting
 		case autoconnectOnDiscovery
 		case purgeStaleNodeDays
 		case manualConnections
@@ -97,9 +96,6 @@ extension UserDefaults {
 		case pairedPeripheralIds
 		case migratedPreferredPeripheralPairing
 		case radioSetupOfferedNodeNums
-		case appUpdateLastCheck
-		case appUpdateLatestRelease
-		case appUpdateShownVersion
 	}
 
 	func reset() {
@@ -194,9 +190,6 @@ extension UserDefaults {
 	@UserDefault(.mapReportingOptIn, defaultValue: false)
 	static var mapReportingOptIn: Bool
 
-	@UserDefault(.usageDataAndCrashReporting, defaultValue: true)
-	static var usageDataAndCrashReporting: Bool
-
 	@UserDefault(.firstLaunch, defaultValue: true)
 	static var firstLaunch: Bool
 
@@ -239,18 +232,6 @@ extension UserDefaults {
 		nums.insert(nodeNum)
 		radioSetupOfferedNodeNums = nums.map { Int($0) }.sorted()
 	}
-
-	/// When the app last looked itself up on the App Store.
-	@UserDefault(.appUpdateLastCheck, defaultValue: .distantPast)
-	static var appUpdateLastCheck: Date
-
-	/// The release the last App Store lookup found, as JSON. Empty before the first lookup.
-	@UserDefault(.appUpdateLatestRelease, defaultValue: Data())
-	static var appUpdateLatestRelease: Data
-
-	/// The version the update sheet last showed for. It shows once per version.
-	@UserDefault(.appUpdateShownVersion, defaultValue: "")
-	static var appUpdateShownVersion: String
 
 	/// UUIDs of BLE peripherals we have successfully bonded with (subscription to an
 	/// encrypted characteristic confirmed). Used only as a *hint*: on a first-ever
@@ -316,7 +297,7 @@ extension UserDefaults {
 	@UserDefault(.lastDeviceAPIUpdate, defaultValue: .distantPast)
 	static var lastDeviceAPIUpdate: Date
 
-	/// When the device image + msh.to link network pass last completed. Throttles that pass (see
+	/// When the device image network pass last completed. Throttles that pass (see
 	/// `MeshtasticAPI.staleDeviceImageLinkInterval`); reset to `.distantPast` by `clearDatabase`
 	/// so a database clear still forces a restore regardless of the throttle window.
 	///

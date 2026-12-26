@@ -120,11 +120,11 @@ struct CannedMessagesConfig: View {
 				}
 			},
 			leading: { config in
-				Section(header: Text("Messages")) {
+				Section(header: SectionTitle("Messages")) {
 					HStack {
 						Label("Messages", systemImage: "message.fill")
 						TextField("Messages separate with |", text: $messages, axis: .vertical)
-							.foregroundColor(.gray)
+							.foregroundStyle(AltColor.textSecondary)
 							.autocorrectionDisabled()
 							.textInputAutocapitalization(.never)
 							.onChange(of: messages) { _, new in
@@ -134,14 +134,14 @@ struct CannedMessagesConfig: View {
 							}
 					}
 				}
-				Section(header: Text("Presets")) {
+				Section(header: SectionTitle("Presets")) {
 					Picker("Configuration Presets", selection: $preset) {
 						ForEach(ConfigPresets.allCases) { Text($0.description).tag($0) }
 					}
 					.onChange(of: preset) { _, new in Self.apply(new, to: &config.wrappedValue) }
 				}
 			})
-		.navigationTitle("Canned Messages Config")
+		.navigationTitle("Quick replies")
 		.onAppear {
 			messages = node?.cannedMessageConfig?.messages ?? ""
 			loadedMessages = messages

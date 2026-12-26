@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 # ---- Config ----------------------------------------------------------------
 WORKSPACE="Meshtastic.xcworkspace"
 SCHEME="Meshtastic"
-BUNDLE_ID="gvh.MeshtasticClient"
+BUNDLE_ID="com.aarronwalter.altmesh"
 APP_NAME="Meshtastic.app"
 # DerivedData OUTSIDE the repo: the project's SwiftLint build phase lints everything under the source
 # tree, so an in-repo derivedDataPath would make it lint the vendored SPM checkouts and fail.

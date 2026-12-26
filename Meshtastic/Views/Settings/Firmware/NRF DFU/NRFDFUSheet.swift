@@ -13,7 +13,7 @@ struct NRFDFUSheet: View {
 	@Environment(\.dismiss) var dismiss
 	@EnvironmentObject var accessoryManager: AccessoryManager
 	@StateObject private var dfuViewModel = DFUViewModel()
-	/// The update being reported to Datadog; a retry starts a new one.
+	/// The update being logged; a retry starts a new one.
 	@State private var attempt: FirmwareFlashAttempt?
 	/// Held so closing the sheet while it's still reaching the radio cancels the start.
 	@State private var startTask: Task<Void, Never>?

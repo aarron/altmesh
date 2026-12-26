@@ -5,12 +5,10 @@
 //  Copyright(c) Garth Vander Houwen 12/3/26.
 //
 
-import DatadogLogs
-import DatadogRUM
 import Foundation
+import OSLog
 
-/// How the firmware reached the radio. The web flasher reports `esptool` and `uf2`; these are
-/// the app's own paths, reported under the same `method` attribute.
+/// How the firmware reached the radio.
 enum FirmwareFlashMethod: String {
 	case esp32Bluetooth = "esp32-ble"
 	case esp32WiFi = "esp32-wifi"
@@ -44,16 +42,7 @@ enum FirmwareFlashChannel: String {
 	case stable, alpha, nightly, local, unknown
 }
 
-/// One firmware update attempt, reported to Datadog with the web flasher's events and
-/// attribute names so the two can be counted with the same query:
-///
-/// - `flash_start` when the update starts,
-/// - `flash_success` and `firmware_flash`, plus a "Firmware flash completed" log, when it
-///   finishes,
-/// - `flash_error`, plus a "Firmware flash failed" log, when it fails or is cancelled.
-///   `error_kind` is `user_cancelled`, `flash_failed` or `not_needed`, so cancels and
-///   updates that turned out to be unnecessary can be left out of failure rates.
-///
+/// One firmware update attempt, written to the phone's own log. Nothing is sent anywhere.
 /// Only the first outcome counts; a retry is a new attempt.
 @MainActor
 final class FirmwareFlashAttempt {
@@ -85,7 +74,7 @@ final class FirmwareFlashAttempt {
 			attributes[key] = value
 		}
 		self.attributes = attributes
-		RUMMonitor.shared().addAction(type: .custom, name: "flash_start", attributes: attributes)
+		Self.log("Firmware flash started", attributes)
 	}
 
 	/// The update finished. `confirmedByRadio` is false when the app only wrote a file to the
@@ -96,11 +85,7 @@ final class FirmwareFlashAttempt {
 		isFinished = true
 		var success = attributes
 		success["outcome_source"] = confirmedByRadio ? "device" : "download"
-		RUMMonitor.shared().addAction(type: .custom, name: "flash_success", attributes: success)
-		RUMMonitor.shared().addAction(type: .custom, name: "firmware_flash", attributes: attributes)
-		var log = attributes
-		log["event_type"] = "firmware_flash"
-		Self.logger.info("Firmware flash completed", attributes: log)
+		Self.log("Firmware flash completed", success)
 	}
 
 	/// The screen refused before anything started, such as a drive whose board has no
@@ -151,9 +136,7 @@ final class FirmwareFlashAttempt {
 		failure["error_class"] = errorClass
 		failure["error_message"] = String(message.prefix(200))
 		failure["flash_percent_done"] = Int((min(max(percentDone, 0), 1) * 100).rounded())
-		RUMMonitor.shared().addAction(type: .custom, name: "flash_error", attributes: failure)
-		failure["event_type"] = "flash_error"
-		Self.logger.warn("Firmware flash failed", attributes: failure)
+		Self.log("Firmware flash failed", failure)
 	}
 
 	/// A class for an error that says what failed without its message, which can carry a
@@ -173,7 +156,8 @@ final class FirmwareFlashAttempt {
 		(error as NSError).domain == NSCocoaErrorDomain ? "" : error.localizedDescription
 	}
 
-	private static let logger = DatadogLogs.Logger.create(
-		with: DatadogLogs.Logger.Configuration(name: "firmware-flash", remoteLogThreshold: .info)
-	)
+	private static func log(_ message: String, _ attributes: [String: any Encodable]) {
+		let details = attributes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+		Logger.services.info("\(message, privacy: .public): \(details, privacy: .public)")
+	}
 }

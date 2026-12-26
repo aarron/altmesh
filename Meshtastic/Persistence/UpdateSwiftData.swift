@@ -496,7 +496,7 @@ extension MeshPackets {
 										subtitle: newNodeLongName,
 										content: "New Node has been discovered".localized,
 										target: "nodes",
-										path: "meshtastic:///nodes?nodenum=\(newNodeNum)"
+										path: "altmesh:///nodes?nodenum=\(newNodeNum)"
 									)
 								]
 								manager.schedule()

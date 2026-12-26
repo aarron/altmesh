@@ -40,7 +40,7 @@ struct TAKServerConfig: View {
 	private let certManager = TAKCertificateManager.shared
 
 	var body: some View {
-		Form {
+		AltForm {
 			if !takServer.primaryChannelIssues.isEmpty {
 				primaryChannelWarningSection
 			}
@@ -50,7 +50,7 @@ struct TAKServerConfig: View {
 			certificatesSection
 			dataPackageSection
 		}
-		.navigationTitle("TAK Server")
+		.navigationTitle("TAK server")
 		.onAppear {
 			takServer.checkPrimaryChannelValidity()
 			if let nodeNum = accessoryManager.activeDeviceNum {
@@ -127,7 +127,6 @@ struct TAKServerConfig: View {
 		.navigationDestination(isPresented: $showShareChannels) {
 			if let node = connectedNode {
 				ShareChannels(node: node)
-					.trackScreen(SettingsNavigationState.shareQRCode.screenName)
 			}
 		}
 	}
@@ -565,7 +564,7 @@ struct TAKIdentitySection: View {
 	private var canEdit: Bool { accessoryManager.isConnected && node?.takConfig != nil }
 
 	var body: some View {
-		Section(header: Text("TAK Identity")) {
+		Section(header: SectionTitle("TAK Identity")) {
 			if let deviceRole, deviceRole != .tak && deviceRole != .takTracker {
 				Text("These settings only apply when the device role is TAK or TAK Tracker.")
 					.font(.callout)
@@ -588,8 +587,8 @@ struct TAKIdentitySection: View {
 				}
 				.pickerStyle(DefaultPickerStyle())
 				Text(Self.teamHelpText(selectedTeam))
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 
 			VStack(alignment: .leading) {
@@ -600,8 +599,8 @@ struct TAKIdentitySection: View {
 				}
 				.pickerStyle(DefaultPickerStyle())
 				Text(Self.roleHelpText(selectedRole))
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 
 			if hasChanges {

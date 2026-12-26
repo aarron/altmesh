@@ -56,6 +56,6 @@ struct AudioConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveAudioModuleConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Audio Config")
+		.navigationTitle("Audio")
 	}
 }

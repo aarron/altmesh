@@ -30,7 +30,7 @@ struct AllTraceRoutesLog: View {
 				ContentUnavailableView("No Trace Routes", systemImage: "point.3.connected.trianglepath.dotted")
 			} else {
 				let names = nodeNames
-				List {
+				AltList {
 					ForEach(traceRoutes, id: \.persistentModelID) { route in
 						TraceRouteStateTimeline(route: route) { now in
 							Button {
@@ -55,7 +55,7 @@ struct AllTraceRoutesLog: View {
 				}
 			}
 		}
-		.navigationTitle("Trace Routes")
+		.navigationTitle("Trace routes")
 		.navigationDestination(item: $openRouteID) { id in
 			if let route = traceRoutes.first(where: { $0.persistentModelID == id }) {
 				TraceRouteDetail(route: route)

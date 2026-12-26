@@ -164,11 +164,12 @@ struct MeshBeaconConfig: View {
 		Group {
 			if supports2_8 {
 				editorForm
+				.loadsConnectedConfig(of: node, perform: setMeshBeaconValues)
 			} else {
 				unsupportedState
 			}
 		}
-		.navigationTitle("Mesh Beacon Config")
+		.navigationTitle("Mesh beacon")
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				ConnectedDevice(deviceConnected: accessoryManager.isConnected, name: accessoryManager.activeConnection?.device.shortName ?? "?")
@@ -189,7 +190,7 @@ struct MeshBeaconConfig: View {
 	// MARK: - Editor
 
 	private var editorForm: some View {
-		Form {
+		AltForm {
 			ConfigHeader(title: "Mesh Beacon", config: \.meshBeaconConfig, node: node, onAppear: setMeshBeaconValues)
 			if !hasConfiguredRegion {
 				Section {
@@ -258,7 +259,7 @@ struct MeshBeaconConfig: View {
 	}
 
 	private var optionsSection: some View {
-		Section(header: Text("Options")) {
+		Section(header: SectionTitle("Options")) {
 			Toggle(isOn: flagBinding(MeshBeaconFlags.listenEnabled)) {
 				Label("Listen for Beacons", systemImage: "antenna.radiowaves.left.and.right")
 				Text("Hear beacons from other meshes and show them in discovery.")
@@ -272,7 +273,7 @@ struct MeshBeaconConfig: View {
 	}
 
 	private var messageSection: some View {
-		Section(header: Text("Beacon Message")) {
+		Section(header: SectionTitle("Beacon Message")) {
 			TextField("Message", text: $broadcastMessage, axis: .vertical)
 				.autocorrectionDisabled()
 			HStack {
@@ -317,7 +318,7 @@ struct MeshBeaconConfig: View {
 	}
 
 	private var intervalSection: some View {
-		Section(header: Text("Broadcast Interval")) {
+		Section(header: SectionTitle("Broadcast Interval")) {
 			UpdateIntervalPicker(
 				config: .meshBeacon,
 				pickerLabel: "Interval",
@@ -383,7 +384,7 @@ struct MeshBeaconConfig: View {
 			), format: .number)
 				.multilineTextAlignment(.trailing)
 				.keyboardType(.numbersAndPunctuation)
-				.foregroundColor(.gray)
+				.foregroundStyle(AltColor.textSecondary)
 		}
 		if !MeshBeaconSlots.isValid(selection.wrappedValue, count: count) {
 			Text("Use a slot from 1 to \(count), or leave it empty.")

@@ -49,44 +49,44 @@ struct UserConfig: View {
 
 	var body: some View {
 		
-		Form {
-			Section(header: Text("User Details")) {
+		AltForm {
+			Section {
 				
 				if isLicensed {
 					VStack(alignment: .leading) {
 						HStack {
-							Label("Call Sign", systemImage: "person.crop.rectangle.fill")
+							Text("Call Sign")
 							TextField("Call Sign", text: $callSign)
 								.onChange(of: callSign) {
 									callSign = HamName.limitCallSign(callSign.withoutVariationSelectors)
 									longName = HamName(callSign: callSign, longName: hamLongName).composed
 								}
 						}
-						Text("Call Sign can be up to 7 bytes long.")
-							.foregroundColor(.gray)
-							.font(.callout)
+						Text("Up to 7 characters.")
+							.foregroundStyle(AltColor.textSecondary)
+							.font(.footnote)
 						if callSign.isEmpty {
 							Label("Call Sign must not be empty", systemImage: "exclamationmark.square")
 								.foregroundColor(.red)
 						}
 						HStack {
-							Label("Long Name", systemImage: "text.alignleft")
+							Text("Long Name")
 							TextField("Long Name", text: $hamLongName)
 								.onChange(of: hamLongName) {
 									hamLongName = HamName.limitLongName(hamLongName.withoutVariationSelectors)
 									longName = HamName(callSign: callSign, longName: hamLongName).composed
 								}
 						}
-						Text("Optional descriptive name, up to 14 bytes long.")
-							.foregroundColor(.gray)
-							.font(.callout)
+						Text("Optional. Up to 14 characters.")
+							.foregroundStyle(AltColor.textSecondary)
+							.font(.footnote)
 					}
 					.keyboardType(.default)
 					.disableAutocorrection(true)
 				} else {
 					VStack(alignment: .leading) {
 						HStack {
-							Label("Long Name", systemImage: "person.crop.rectangle.fill")
+							Text("Long Name")
 							// Limit through the binding, not onChange: onAppear assigns the stored
 							// name straight to the state, and trimming there would shorten a name
 							// the radio is perfectly happy with and mark the form dirty before the
@@ -105,18 +105,18 @@ struct UserConfig: View {
 								}
 							}
 						}
-						Text("Long Name can be up to \(longNameLimit) bytes long.")
-							.foregroundColor(.gray)
-							.font(.callout)
+						Text("What people see in their lists. Up to \(longNameLimit) characters, or fewer with emoji.")
+							.foregroundStyle(AltColor.textSecondary)
+							.font(.footnote)
 					}
 					.keyboardType(.default)
 					.disableAutocorrection(true)
 				}
 				VStack(alignment: .leading) {
 					HStack {
-						Label("Short Name", systemImage: "circlebadge.fill")
+						Text("Short Name")
 						TextField("Short Name", text: $shortName)
-							.foregroundColor(.gray)
+							.foregroundStyle(AltColor.textSecondary)
 							.onChange(of: shortName) {
 								let newValue = shortName.withoutVariationSelectors
 								let totalBytes = newValue.utf8.count
@@ -130,39 +130,42 @@ struct UserConfig: View {
 									shortName = newValue
 								}
 							}
-							.foregroundColor(.gray)
+							.foregroundStyle(AltColor.textSecondary)
 					}
 					.keyboardType(.default)
 					.disableAutocorrection(true)
-					Text("The last 4 of the device MAC address will be appended to the short name to set the device's BLE Name.  Short name can be up to 4 bytes long.")
-						.foregroundColor(.gray)
-						.font(.callout)
-					let supportedVersion = accessoryManager.checkIsVersionSupported(forVersion: minimumVersion)
-					Toggle(isOn: $isUnmessagable) {
-						Label("Unmessagable", systemImage: "iphone.slash")
-						Text("Used to identify unmonitored or infrastructure nodes so that messaging is not avaliable to nodes that will never respond.")
-							.font(.caption2)
-					}
-					.toggleStyle(SwitchToggleStyle(tint: .accentColor))
-					.disabled(!supportedVersion)
+					Text("Your tag on the map and in chats. Four letters or one emoji.")
+						.foregroundStyle(AltColor.textSecondary)
+						.font(.footnote)
+				}
+				VStack(alignment: .leading) {
+					Toggle("Doesn't read messages", isOn: $isUnmessagable)
+						.toggleStyle(SwitchToggleStyle(tint: .accentColor))
+						.disabled(!accessoryManager.checkIsVersionSupported(forVersion: minimumVersion))
+					Text("For a relay or sensor nobody watches. Others won't be offered a way to message it.")
+						.foregroundStyle(AltColor.textSecondary)
+						.font(.footnote)
 				}
 				// Only manage ham mode for the locally connected node
 				if node?.num ?? 0 > 0 && node?.num ?? 0 == accessoryManager.activeDeviceNum ?? 0 {
 					Toggle(isOn: $isLicensed) {
-						Label("Licensed Operator", systemImage: "person.text.rectangle")
+						Text("Licensed Operator")
 					}
 					.toggleStyle(SwitchToggleStyle(tint: .accentColor))
 					if isLicensed {
 						
-						Text("Onboarding for licensed operators requires firmware 2.0.20 or greater. Make sure to refer to your local regulations and contact the local amateur frequency coordinators with questions.")
-							.font(.caption2)
-						Text("What licensed operator mode does:\n* Sets the node name to your call sign \n* Broadcasts node info every 10 minutes \n* Overrides frequency, dutycycle and tx power \n* Disables encryption")
-							.font(.caption2)
+						Text("For licensed amateur radio operators. Check your local rules before you transmit.")
+							.foregroundStyle(AltColor.textSecondary)
+							.font(.footnote)
+						Text("This turns off encryption, so anyone can read your messages. It also uses your call sign as your name, sends it every 10 minutes, and lets you set your own frequency and power.")
+							.foregroundStyle(AltColor.textSecondary)
+							.font(.footnote)
 						
 						HStack {
-							Label("Frequency", systemImage: "waveform.path.ecg")
+							Text("Frequency")
 							Spacer()
 							TextField("Frequency Override", value: $overrideFrequency, formatter: floatFormatter)
+								.multilineTextAlignment(.trailing)
 								#if !os(visionOS)
 								.toolbar {
 									ToolbarItemGroup(placement: .keyboard) {
@@ -177,12 +180,7 @@ struct UserConfig: View {
 								.dismissesKeyboardOnScroll()
 								.focused($focusedField, equals: .frequencyOverride)
 						}
-						HStack {
-							Image(systemName: "antenna.radiowaves.left.and.right")
-								.foregroundColor(.accentColor)
-							Stepper("\(txPower)db Transmit Power", value: $txPower, in: 1...30, step: 1)
-								.padding(5)
-						}
+						Stepper("Power \(txPower) dBm", value: $txPower, in: 1...30, step: 1)
 					}
 				}
 			}
@@ -191,22 +189,17 @@ struct UserConfig: View {
 		.safeAreaInset(edge: .bottom, alignment: .center) {
 			HStack(spacing: 0) {
 				if accessoryManager.isConnected && hasChanges {
-					Button {
+					Button("Save") {
 						isPresentingSaveConfirm = true
-					} label: {
-						Label("Save", systemImage: "square.and.arrow.down")
 					}
+					.buttonStyle(KeyButtonStyle(isSelected: true))
 					.padding(.bottom)
-					.controlSize(.large)
-					.buttonStyle(.borderedProminent)
-					.tint(.accentFill)
-					.buttonBorderShape(.capsule)
 					.hostedConfirmation(
-						"Are you sure?",
+						"Save these changes?",
 						isPresented: $isPresentingSaveConfirm,
 						titleVisibility: .visible
 					) {
-						Button("Save User Config to \(node?.user?.localLongName ?? "Unknown")?") {
+						Button("Save to \(node?.user?.localLongName ?? String(localized: "Unknown"))") {
 							if isLicensed && !HamName.hasCallSign(callSign) {
 								return
 							}
@@ -247,12 +240,12 @@ struct UserConfig: View {
 							}
 						}
 					} message: {
-						Text("After config values save the node will reboot.")
+						Text("Your radio restarts after saving.")
 					}
 				}
 			}
 		}
-		.navigationTitle("User Config")
+		.navigationTitle("Name")
 		.toolbar {
 			ToolbarItem(placement: .topBarTrailing) {
 				ConnectedDevice(deviceConnected: accessoryManager.isConnected, name: accessoryManager.activeConnection?.device.shortName ?? "?")

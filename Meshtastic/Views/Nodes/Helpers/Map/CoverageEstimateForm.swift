@@ -64,7 +64,7 @@ struct CoverageEstimateForm: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			Form {
+			AltForm {
 				transmitterSection
 				receiverSection
 				simulationSection

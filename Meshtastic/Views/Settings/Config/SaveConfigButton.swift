@@ -11,7 +11,7 @@ struct SaveConfigButton: View {
 	init(
 		node: NodeInfoEntity?,
 		hasChanges: Binding<Bool>,
-		confirmationMessage: String = "After config values save the node will reboot.".localized,
+		confirmationMessage: String = String(localized: "Your radio restarts after saving."),
 		onConfirmation: @escaping () -> Void
 	) {
 		self.node = node
@@ -22,58 +22,25 @@ struct SaveConfigButton: View {
 	
 	var body: some View {
 		if accessoryManager.isConnected && hasChanges {
-			if #available(iOS 26.0, *) {
-				Button {
-					isPresentingSaveConfirm = true
-				} label: {
-					Label("Save", systemImage: "square.and.arrow.down")
-				}
-				.padding(.bottom)
-				.controlSize(.large)
-				.buttonStyle(.borderedProminent)
-				.tint(.accentFill)
-				.hostedConfirmation(
-					"Are you sure?",
-					isPresented: $isPresentingSaveConfirm,
-					titleVisibility: .visible
-				) {
-					let nodeName = node?.user?.localLongName ?? "Unknown".localized
-					let buttonText = String.localizedStringWithFormat("Save Config for %@".localized, nodeName)
-					Button(buttonText) {
-						onConfirmation()
-					}
-				} message: {
-					Text(confirmationMessage)
-				}
-				// After the dialog modifier, so this tints the dialog's actions rather than the
-				// Save button. The button above is a filled shape and uses `accentFill`; the
-				// dialog's action is plain text on glass and needs the text accent.
-				.tint(.accentColor)
-			} else {
-				Button {
-					isPresentingSaveConfirm = true
-				} label: {
-					Label("Save", systemImage: "square.and.arrow.down")
-				}
-				.padding(.bottom)
-				.controlSize(.large)
-				.buttonStyle(.borderedProminent)
-				.tint(.accentFill)
-				.buttonBorderShape(.capsule)
-				.hostedConfirmation(
-					"Are you sure?",
-					isPresented: $isPresentingSaveConfirm,
-					titleVisibility: .visible
-				) {
-					let nodeName = node?.user?.localLongName ?? "Unknown".localized
-					let buttonText = String.localizedStringWithFormat("Save Config for %@".localized, nodeName)
-					Button(buttonText) {
-						onConfirmation()
-					}
-				} message: {
-					Text(confirmationMessage)
-				}
+			Button("Save") {
+				isPresentingSaveConfirm = true
 			}
+			.buttonStyle(KeyButtonStyle(isSelected: true))
+			.padding(.bottom)
+			.hostedConfirmation(
+				"Save these changes?",
+				isPresented: $isPresentingSaveConfirm,
+				titleVisibility: .visible
+			) {
+				let nodeName = node?.user?.localLongName ?? "Unknown".localized
+				Button(String(localized: "Save to \(nodeName)", comment: "Confirms writing settings to the named radio")) {
+					onConfirmation()
+				}
+			} message: {
+				Text(confirmationMessage)
+			}
+			// Tints the dialog's actions, not the button above.
+			.tint(.accentColor)
 		}
 	}
 }

@@ -71,6 +71,6 @@ struct DisplayConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveDisplayConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Display Config")
+		.navigationTitle("Display")
 	}
 }

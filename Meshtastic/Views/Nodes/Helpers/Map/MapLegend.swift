@@ -44,7 +44,7 @@ struct MapLegend: View {
 
 	var body: some View {
 		SheetNavigationStack {
-			List {
+			AltList {
 				nodeSection
 				if isMeshMap {
 					waypointSection
@@ -199,16 +199,11 @@ struct MapLegend: View {
 	// MARK: - Symbols
 
 	private var onlineNodeSymbol: some View {
-		ZStack {
-			Circle()
-				.fill(Color.green.opacity(0.3))
-				.frame(width: 38, height: 38)
-			CircleText(text: "ON", color: .green, circleSize: 28)
-		}
+		MapTagView(text: "ON", isOnline: true)
 	}
 
 	private var offlineNodeSymbol: some View {
-		CircleText(text: "OFF", color: .gray, circleSize: 28)
+		MapTagView(text: "OFF", isOnline: false)
 	}
 
 	private var sensorNodeSymbol: some View {

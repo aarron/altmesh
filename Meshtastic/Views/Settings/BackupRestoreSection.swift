@@ -34,6 +34,7 @@ struct BackupRestoreSection: View {
 	@State private var isPresentingExportWarning = false
 
 	@State private var isImportingConfig = false
+	@State private var restoreRequest: RestoreRequest?
 	@State private var pendingImport: PendingImport?
 	@State private var isPresentingImportFailedAlert = false
 	@State private var importFailedMessage = "This file isn't a valid Meshtastic configuration."
@@ -54,7 +55,7 @@ struct BackupRestoreSection: View {
 	}
 
 	var body: some View {
-		Section(header: Text("Backup & Restore")) {
+		Section(header: SectionTitle("Backup & Restore")) {
 			if isManaged {
 				Label("This radio is managed and can only be changed by a remote admin.", systemImage: "lock.shield")
 					.font(.callout)
@@ -76,6 +77,24 @@ struct BackupRestoreSection: View {
 			}
 			.hostedWindowOnly()
 			.disabled(!isEnabled)
+
+			if let nodeNum = accessoryManager.activeDeviceNum, let saved = RadioSettingsKeeper.shared.saved(for: nodeNum) {
+				Button {
+					restoreRequest = RestoreRequest(nodeNum: nodeNum, context: context, accessoryManager: accessoryManager)
+				} label: {
+					Label {
+						VStack(alignment: .leading, spacing: 2) {
+							Text("Restore saved settings")
+							Text("Saved \(saved.date.formatted(date: .abbreviated, time: .shortened)), before a firmware update")
+								.font(.footnote)
+								.foregroundStyle(AltColor.textSecondary)
+						}
+					} icon: {
+						Image(systemName: "arrow.uturn.backward")
+					}
+				}
+				.disabled(!isEnabled)
+			}
 
 			if !accessoryManager.isConnected || connectedNode == nil {
 				Text("Connect to a node to back up or restore its configuration.")
@@ -134,10 +153,10 @@ struct BackupRestoreSection: View {
 		) { result in
 			handleImport(result)
 		}
+		.restoreSettingsSheet($restoreRequest)
 		.hostedSheet(item: $pendingImport) { pending in
 			ImportDeviceProfileView(plan: pending.plan)
 				.environmentObject(accessoryManager)
-				.trackScreen(.importDeviceProfile)
 		}
 		.hostedAlert("Import Failed", isPresented: $isPresentingImportFailedAlert) {
 			Button("OK") { }.keyboardShortcut(.defaultAction)

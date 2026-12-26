@@ -99,7 +99,7 @@ extension MeshPackets {
 					subtitle: "",
 					content: body,
 					target: "map",
-					path: "meshtastic:///map?waypointid=\(waypointId)"
+					path: "altmesh:///map?waypointid=\(waypointId)"
 				)
 			]
 			manager.schedule()

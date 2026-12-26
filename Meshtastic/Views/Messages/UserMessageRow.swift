@@ -99,10 +99,10 @@ struct UserMessageRow: View {
 			// Timestamp Header
 			if message.displayTimestamp(aboveMessage: previousMessage) {
 				Text(message.timestamp.formatted(date: .abbreviated, time: .shortened))
-					.font(.caption)
-					.foregroundColor(.gray)
+					.font(.alt(.caption))
+					.foregroundStyle(AltColor.textSecondary)
 					.frame(maxWidth: .infinity, alignment: .center)
-					.padding(.vertical, 5)
+					.padding(.vertical, 8)
 			}
 			
 			// Reply Message Block
@@ -136,7 +136,7 @@ struct UserMessageRow: View {
 							Text(replyMessage?.displayedPayload ?? "EMPTY MESSAGE").foregroundColor(.accentColor).font(.caption2)
 						}
 						.padding(10)
-						.overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.blue, lineWidth: 0.5))
+						.overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AltColor.line))
 					}
 					.accessibilityLabel(String(localized: "Replying to: \(replyMessage?.displayedPayload ?? "EMPTY MESSAGE")", comment: "VoiceOver: button that jumps to the quoted message being replied to. %@ is the quoted text"))
 					if !isCurrentUser { Spacer(minLength: 50) }
@@ -146,24 +146,8 @@ struct UserMessageRow: View {
 			HStack(alignment: .bottom) {
 				if isCurrentUser { Spacer(minLength: 50) }
 				
-				// Node Detail Tap
-				if !isCurrentUser {
-					NavigationLink(value: Int64(message.fromUser?.num ?? 0)) {
-						CircleText(text: message.fromUser?.shortName ?? "?", color: Color(UIColor(hex: UInt32(message.fromUser?.num ?? 0))), circleSize: 50)
-					}
-					.buttonStyle(.plain)
-					.padding(.all, 5).offset(y: -7)
-				}
-				
 				VStack(alignment: isCurrentUser ? .trailing : .leading) {
 					let deliveryStatus = isCurrentUser ? message.deliveryStatus(isDirectMessage: true) : nil
-					
-					// Sender Name Header
-					if !isCurrentUser && message.fromUser != nil {
-						Text("\(message.fromUser?.displayLongName ?? "Unknown".localized ) (\(message.fromUser?.userId ?? "?"))")
-							.font(.caption).foregroundColor(.gray).offset(y: 8)
-							.accessibilityHidden(true) // Folded into the message bubble's combined label
-					}
 					
 					// Message Bubble
 					HStack {
@@ -194,7 +178,7 @@ struct UserMessageRow: View {
 						}
 					}
 				}
-				.padding(.bottom)
+				.padding(.bottom, 8)
 				
 				if !isCurrentUser { Spacer(minLength: 50) }
 			}

@@ -32,7 +32,6 @@ struct MessageText: View {
 					addChannels: link.add,
 					accessoryManager: accessoryManager
 				)
-				.trackScreen(.saveChannelQRCode)
 				.presentationDetents([.large])
 				#if !targetEnvironment(macCatalyst) && !os(visionOS)
 				.presentationDragIndicator(.visible)
@@ -96,9 +95,11 @@ struct MessageText: View {
 
 	private func colorLinks(in source: AttributedString) -> AttributedString {
 		var result = source
-		let linkColor = Color("Colors/MeshtasticLink")
+		// On your own bubble the link color would be the bubble's color.
+		let linkColor = isCurrentUser ? AltColor.onAccent : Color("Colors/MeshtasticLink")
 		for run in result.runs where run.link != nil {
 			result[run.range].foregroundColor = linkColor
+			result[run.range].underlineStyle = .single
 		}
 		return result
 	}
@@ -119,12 +120,12 @@ struct MessageText: View {
 			// message row (the tapback pill's ScrollView) could win the height auction and the
 			// bubble text tail-truncated with "…" on long wrapping messages.
 			.fixedSize(horizontal: false, vertical: true)
-			.tint(Color("Colors/MeshtasticLink"))
+			.tint(isCurrentUser ? AltColor.onAccent : Color("Colors/MeshtasticLink"))
 			.padding(.vertical, 10)
-			.padding(.horizontal, 8)
-			.foregroundColor(isCurrentUser ? .white : Color("Colors/MeshtasticBubbleText"))
-			.background(isCurrentUser ? Color.accentFill : Color("Colors/MeshtasticBubble"))
-			.cornerRadius(15)
+			.padding(.horizontal, 12)
+			.foregroundColor(isCurrentUser ? AltColor.onAccent : Color("Colors/MeshtasticBubbleText"))
+			.background(isCurrentUser ? AltColor.accent : Color("Colors/MeshtasticBubble"))
+			.clipShape(RoundedRectangle(cornerRadius: 8))
 			.overlay(messageOverlays)
 			.contextMenu {
 				MessageContextMenuItems(
@@ -223,8 +224,8 @@ struct MessageText: View {
 
 	private func handleURL(_ url: URL) -> OpenURLAction.Result {
 		saveChannelLink = nil
-		// Handle meshtastic:/// deep links — node navigation from @mention taps
-		if url.scheme == "meshtastic",
+		// Handle altmesh:/// deep links — node navigation from @mention taps
+		if AppLink.handles(url),
 		   let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
 		   components.path == "/nodes",
 		   let nodeNumStr = components.queryItems?.first(where: { $0.name == "nodenum" })?.value,

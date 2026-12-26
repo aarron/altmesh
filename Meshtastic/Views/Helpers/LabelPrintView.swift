@@ -49,7 +49,7 @@ struct LabelPrintView: View {
 
 	var body: some View {
 		NavigationStack {
-			List {
+			AltList {
 				if templates.count > 1 {
 					Section {
 						Picker("Label", selection: $templateID) {
@@ -98,7 +98,7 @@ struct LabelPrintView: View {
 					}
 				}
 
-				Section("Printer") {
+				Section(header: SectionTitle("Printer")) {
 					switch printer.status {
 					case .ready(let name), .printing(let name):
 						Label(name, systemImage: "printer.fill")

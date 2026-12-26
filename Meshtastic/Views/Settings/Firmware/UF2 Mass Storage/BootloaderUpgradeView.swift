@@ -248,6 +248,7 @@ struct BootloaderUpgradeView: View {
 			details["bootloader_fault"] = lastFault.summary
 		}
 		let attempt = FirmwareFlashAttempt(radio: radio, method: .bootloader, details: details)
+		radio?.updateIsStarting()
 		installTask = Task {
 			do {
 				let (data, response) = try await FirmwareDownload.data(from: image.url)

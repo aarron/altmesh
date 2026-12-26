@@ -26,7 +26,7 @@ struct TraceRouteDetail: View {
 	var body: some View {
 		TraceRouteStateTimeline(route: route) { now in
 			let state = route.state(now: now)
-			List {
+			AltList {
 				Section {
 					TraceRouteCard(model: TraceRouteCardModel(route: route, title: title, now: now))
 						.contextMenu {

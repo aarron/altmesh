@@ -181,7 +181,7 @@ struct Routes: View {
 						let lineCoords = locationArray.compactMap({(location) -> CLLocationCoordinate2D in
 							return location.locationCoordinate ?? LocationsHandler.DefaultLocation
 						})
-						Form {
+						AltForm {
 							TextField(
 								"Name",
 								text: $name,
@@ -320,7 +320,7 @@ struct Routes: View {
 				)
 			}
 		}
-		.navigationTitle(selectedRoute != nil ? name : String(localized: "Route List"))
+		.navigationTitle(selectedRoute != nil ? name : String(localized: "Routes"))
 		.navigationBarTitleDisplayMode(.inline)
 	}
 }

@@ -28,10 +28,6 @@ packages:
   CocoaMQTT:
     url: https://github.com/emqx/CocoaMQTT
     majorVersion: 2.4.2
-  dd-sdk-ios:
-    url: https://github.com/DataDog/dd-sdk-ios.git
-    minVersion: 3.22.0
-    maxVersion: 4.0.0
   swift-markdown:
     url: https://github.com/swiftlang/swift-markdown
     majorVersion: 0.9.0
@@ -240,15 +236,11 @@ targets:
       - path: "Meshtastic/Preview Content/Preview Assets.xcassets"
       - path: "Meshtastic/Resources/alpha.png"
       - path: "Meshtastic/Resources/DeviceHardware.json"
-      - path: "Meshtastic/Resources/urls.json"
       - path: "Meshtastic/Resources/event_firmware.json"
       - path: "Meshtastic/Resources/mqtt_roots.json"
       - path: "Meshtastic/Resources/maintenance_uf2.json"
       - path: "Meshtastic/Resources/AppIcon.icon"
       - path: "Meshtastic/Resources/AppIconDebug.icon"
-      - path: "Meshtastic/Resources/AppIcon_Chirpy.icon"
-      - path: "Meshtastic/Resources/AppIcon_Ham.icon"
-      - path: "Meshtastic/Resources/AppIcon_MPowered.icon"
       - path: "Meshtastic/Resources/docs"
         type: folder
       - path: "Localizable.xcstrings"
@@ -300,16 +292,6 @@ targets:
       - package: CinemaContent
         product: CinemaContent
         destinationFilters: [visionOS]
-      - package: dd-sdk-ios
-        product: DatadogCore
-      - package: dd-sdk-ios
-        product: DatadogCrashReporting
-      - package: dd-sdk-ios
-        product: DatadogLogs
-      - package: dd-sdk-ios
-        product: DatadogRUM
-      - package: dd-sdk-ios
-        product: DatadogTrace
       - package: IOS-DFU-Library
         product: NordicDFU
       - package: SwiftDraw
@@ -358,7 +340,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS[sdk=xros*]: "Meshtastic/Meshtastic-visionOS.entitlements"
           CODE_SIGN_IDENTITY[sdk=macosx*]: "Apple Development"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_ASSET_PATHS: "\"Meshtastic/Preview Content\""
           ENABLE_APP_SANDBOX: "YES"
           ENABLE_INCOMING_NETWORK_CONNECTIONS: "YES"
@@ -376,7 +358,7 @@ targets:
           # don't include this folder). Their README (the copyright notice) stays out of every build, as does the model sync manifest.
           EXCLUDED_SOURCE_FILE_NAMES: "README.md model_manifest.json"
           INFOPLIST_FILE: "Meshtastic/Info.plist"
-          INFOPLIST_KEY_CFBundleDisplayName: "Meshtastic"
+          INFOPLIST_KEY_CFBundleDisplayName: "AltMesh"
           INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.utilities"
           IPHONEOS_DEPLOYMENT_TARGET: "17.5"
           LD_RUNPATH_SEARCH_PATHS:
@@ -408,7 +390,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS[sdk=xros*]: "Meshtastic/Meshtastic-visionOS.entitlements"
           CODE_SIGN_IDENTITY[sdk=macosx*]: "Apple Development"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_ASSET_PATHS: "\"Meshtastic/Preview Content\""
           ENABLE_APP_SANDBOX: "YES"
           ENABLE_INCOMING_NETWORK_CONNECTIONS: "YES"
@@ -426,7 +408,7 @@ targets:
           # don't include this folder). Their README (the copyright notice) stays out of every build, as does the model sync manifest.
           EXCLUDED_SOURCE_FILE_NAMES: "README.md model_manifest.json"
           INFOPLIST_FILE: "Meshtastic/Info.plist"
-          INFOPLIST_KEY_CFBundleDisplayName: "Meshtastic"
+          INFOPLIST_KEY_CFBundleDisplayName: "AltMesh"
           INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.utilities"
           IPHONEOS_DEPLOYMENT_TARGET: "17.5"
           LD_RUNPATH_SEARCH_PATHS:
@@ -472,7 +454,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: "Widgets/WidgetsExtension.entitlements"
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           GENERATE_INFOPLIST_FILE: "YES"
           INFOPLIST_FILE: "Widgets/Info.plist"
           INFOPLIST_KEY_CFBundleDisplayName: "Widgets"
@@ -502,7 +484,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: "Widgets/WidgetsExtension.entitlements"
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           GENERATE_INFOPLIST_FILE: "YES"
           INFOPLIST_FILE: "Widgets/Info.plist"
           INFOPLIST_KEY_CFBundleDisplayName: "Widgets"
@@ -551,11 +533,11 @@ targets:
           CODE_SIGN_ENTITLEMENTS: "MeshtasticMessages/MeshtasticMessages.entitlements"
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           GENERATE_INFOPLIST_FILE: "YES"
           INFOPLIST_FILE: "MeshtasticMessages/Info.plist"
-          INFOPLIST_KEY_CFBundleDisplayName: "Meshtastic"
+          INFOPLIST_KEY_CFBundleDisplayName: "AltMesh"
           IPHONEOS_DEPLOYMENT_TARGET: "17.5"
           LD_RUNPATH_SEARCH_PATHS:
             - "$(inherited)"
@@ -579,11 +561,11 @@ targets:
           CODE_SIGN_ENTITLEMENTS: "MeshtasticMessages/MeshtasticMessages.entitlements"
           CODE_SIGN_IDENTITY: "Apple Development"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           GENERATE_INFOPLIST_FILE: "YES"
           INFOPLIST_FILE: "MeshtasticMessages/Info.plist"
-          INFOPLIST_KEY_CFBundleDisplayName: "Meshtastic"
+          INFOPLIST_KEY_CFBundleDisplayName: "AltMesh"
           IPHONEOS_DEPLOYMENT_TARGET: "17.5"
           LD_RUNPATH_SEARCH_PATHS:
             - "$(inherited)"
@@ -614,12 +596,12 @@ targets:
           ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: "YES"
           CLANG_CXX_LANGUAGE_STANDARD: "gnu++20"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           ENABLE_USER_SCRIPT_SANDBOXING: "YES"
           GCC_C_LANGUAGE_STANDARD: "gnu17"
           GENERATE_INFOPLIST_FILE: "YES"
           IPHONEOS_DEPLOYMENT_TARGET: "17.5"
-          PRODUCT_BUNDLE_IDENTIFIER: "gvh.MeshtasticClient.MeshtasticUITests"
+          PRODUCT_BUNDLE_IDENTIFIER: "$(MESHTASTIC_BUNDLE_ID_PREFIX).MeshtasticUITests"
           PRODUCT_NAME: "$(TARGET_NAME)"
           SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
           SUPPORTS_MACCATALYST: "YES"
@@ -633,11 +615,11 @@ targets:
           ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: "YES"
           CLANG_CXX_LANGUAGE_STANDARD: "gnu++20"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           GCC_C_LANGUAGE_STANDARD: "gnu17"
           GENERATE_INFOPLIST_FILE: "YES"
           IPHONEOS_DEPLOYMENT_TARGET: "17.5"
-          PRODUCT_BUNDLE_IDENTIFIER: "gvh.MeshtasticClient.MeshtasticUITests"
+          PRODUCT_BUNDLE_IDENTIFIER: "$(MESHTASTIC_BUNDLE_ID_PREFIX).MeshtasticUITests"
           PRODUCT_NAME: "$(TARGET_NAME)"
           SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
           SUPPORTS_MACCATALYST: "YES"
@@ -667,7 +649,7 @@ targets:
           BUNDLE_LOADER: "$(TEST_HOST)"
           CLANG_CXX_LANGUAGE_STANDARD: "gnu++20"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           ENABLE_USER_SCRIPT_SANDBOXING: "YES"
           GCC_C_LANGUAGE_STANDARD: "gnu17"
           GENERATE_INFOPLIST_FILE: "YES"
@@ -688,7 +670,7 @@ targets:
           BUNDLE_LOADER: "$(TEST_HOST)"
           CLANG_CXX_LANGUAGE_STANDARD: "gnu++20"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           GCC_C_LANGUAGE_STANDARD: "gnu17"
           GENERATE_INFOPLIST_FILE: "YES"
           IPHONEOS_DEPLOYMENT_TARGET: "17.5"
@@ -720,11 +702,11 @@ targets:
           ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "YES"
           CODE_SIGN_ENTITLEMENTS: "Meshtastic Watch App/Meshtastic Watch App.entitlements"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           GENERATE_INFOPLIST_FILE: "YES"
           INFOPLIST_FILE: "Meshtastic Watch App/Info.plist"
-          INFOPLIST_KEY_CFBundleDisplayName: "Meshtastic"
+          INFOPLIST_KEY_CFBundleDisplayName: "AltMesh"
           INFOPLIST_KEY_CFBundleIconName: "AppIcon"
           INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Meshtastic needs your location to calculate distance and bearing to mesh nodes during foxhunt."
           INFOPLIST_KEY_WKCompanionAppBundleIdentifier: "$(MESHTASTIC_BUNDLE_ID_PREFIX)"
@@ -748,11 +730,11 @@ targets:
           ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "YES"
           CODE_SIGN_ENTITLEMENTS: "Meshtastic Watch App/Meshtastic Watch App.entitlements"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           GENERATE_INFOPLIST_FILE: "YES"
           INFOPLIST_FILE: "Meshtastic Watch App/Info.plist"
-          INFOPLIST_KEY_CFBundleDisplayName: "Meshtastic"
+          INFOPLIST_KEY_CFBundleDisplayName: "AltMesh"
           INFOPLIST_KEY_CFBundleIconName: "AppIcon"
           INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Meshtastic needs your location to calculate distance and bearing to mesh nodes during foxhunt."
           INFOPLIST_KEY_WKCompanionAppBundleIdentifier: "$(MESHTASTIC_BUNDLE_ID_PREFIX)"
@@ -815,7 +797,7 @@ targets:
           ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
           ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: "AccentColor"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           INFOPLIST_FILE: "Meshtastic TV/Info.plist"
           LD_RUNPATH_SEARCH_PATHS:
@@ -834,7 +816,7 @@ targets:
           ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
           ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: "AccentColor"
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           INFOPLIST_FILE: "Meshtastic TV/Info.plist"
           LD_RUNPATH_SEARCH_PATHS:
@@ -862,7 +844,7 @@ targets:
       configs:
         Debug:
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           GENERATE_INFOPLIST_FILE: "YES"
           MARKETING_VERSION: "2.7.32"
@@ -875,7 +857,7 @@ targets:
           TVOS_DEPLOYMENT_TARGET: "17.0"
         Release:
           CODE_SIGN_STYLE: "Automatic"
-          CURRENT_PROJECT_VERSION: "1"
+          CURRENT_PROJECT_VERSION: "2"
           DEVELOPMENT_TEAM: "$(MESHTASTIC_DEVELOPMENT_TEAM)"
           GENERATE_INFOPLIST_FILE: "YES"
           MARKETING_VERSION: "2.7.32"

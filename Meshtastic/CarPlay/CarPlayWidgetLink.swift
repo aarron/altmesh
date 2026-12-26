@@ -15,7 +15,7 @@ enum CarPlayWidgetLink: Equatable {
 	case directMessages
 
 	init?(url: URL) {
-		guard url.scheme == "meshtastic",
+		guard AppLink.handles(url),
 			  let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
 		let section = components.path.split(separator: "/").first.map(String.init)
 		let names = Set((components.queryItems ?? []).map(\.name))

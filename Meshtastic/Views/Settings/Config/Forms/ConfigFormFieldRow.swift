@@ -43,8 +43,8 @@ struct ConfigFormFieldRow<M: ConfigSchemaMessage>: View {
 				control
 				if let description = metadata?.description {
 					Text(description)
-						.foregroundColor(.gray)
-						.font(.callout)
+						.foregroundStyle(AltColor.textSecondary)
+						.font(.footnote)
 				}
 				if field.field.isDeprecated {
 					Label(String(localized: "Deprecated", comment: "Config field marker"), systemImage: "exclamationmark.triangle")
@@ -95,11 +95,7 @@ private struct BoolRow: View {
 
 	var body: some View {
 		Toggle(isOn: $isOn) {
-			if let symbol {
-				Label(label, systemImage: symbol)
-			} else {
-				Text(label)
-			}
+			Text(label)
 		}
 	}
 }
@@ -195,11 +191,7 @@ private struct IntegerRow<M: ConfigSchemaMessage>: View {
 				// (Sizing the field instead does the opposite: a TextField's ideal width
 				// comes from its placeholder, which is this same label.)
 				Group {
-					if let symbol = field.symbol {
-						Label(label, systemImage: symbol)
-					} else {
-						Text(label)
-					}
+					Text(label)
 				}
 				.layoutPriority(1)
 			}
@@ -208,9 +200,9 @@ private struct IntegerRow<M: ConfigSchemaMessage>: View {
 			TextField(label, value: $value, format: .number)
 				.multilineTextAlignment(.trailing)
 				.keyboardType(.numbersAndPunctuation)
-				.foregroundColor(.gray)
+				.foregroundStyle(AltColor.textSecondary)
 			if let unit = metadata?.unit {
-				Text(unit).foregroundColor(.gray)
+				Text(unit).foregroundStyle(AltColor.textSecondary)
 			}
 		}
 	}
@@ -231,11 +223,7 @@ private struct NonZeroToggle<Inner: View>: View {
 
 	var body: some View {
 		Toggle(isOn: Binding(get: { value != 0 }, set: { value = $0 ? (value == 0 ? onValue : value) : 0 })) {
-			if let symbol {
-				Label(label, systemImage: symbol)
-			} else {
-				Text(label)
-			}
+			Text(label)
 		}
 		if value != 0 {
 			inner()
@@ -253,16 +241,12 @@ private struct FloatRow: View {
 
 	var body: some View {
 		HStack {
-			if let symbol {
-				Label(label, systemImage: symbol)
-			} else {
-				Text(label)
-			}
+			Text(label)
 			Spacer()
 			field
 				.multilineTextAlignment(.trailing)
 				.keyboardType(.decimalPad)
-				.foregroundColor(.gray)
+				.foregroundStyle(AltColor.textSecondary)
 		}
 	}
 
@@ -285,11 +269,7 @@ private struct StringRow<M: ConfigSchemaMessage>: View {
 		// Label beside the field, as the old screens laid it out; the placeholder alone
 		// disappears as soon as there is a value.
 		HStack {
-			if let symbol = field.symbol {
-				Label(label, systemImage: symbol)
-			} else {
-				Text(label)
-			}
+			Text(label)
 			if case .secure = field.control {
 				// The app's own masked field rather than a plain SecureField: it can be
 				// revealed, which matters for a value you are copying off another device
@@ -297,7 +277,7 @@ private struct StringRow<M: ConfigSchemaMessage>: View {
 				SecureInput(label, text: $text, isValid: .constant(true))
 			} else {
 				TextField(label, text: $text, axis: .vertical)
-					.foregroundColor(.gray)
+					.foregroundStyle(AltColor.textSecondary)
 					.multilineTextAlignment(.trailing)
 					// Config strings are identifiers - topics, addresses, a TZ rule, never prose.
 					.autocorrectionDisabled()
@@ -365,8 +345,8 @@ private struct EnumRow<M: ConfigSchemaMessage>: View {
 		// selected one's beneath the picker.
 		if let description = meta(selection)?.description {
 			Text(description)
-				.foregroundColor(.gray)
-				.font(.callout)
+				.foregroundStyle(AltColor.textSecondary)
+				.font(.footnote)
 		}
 	}
 }
@@ -416,8 +396,8 @@ private struct FlagRows<M: ConfigSchemaMessage>: View {
 	var body: some View {
 		if let description {
 			Text(description)
-				.foregroundColor(.gray)
-				.font(.callout)
+				.foregroundStyle(AltColor.textSecondary)
+				.font(.footnote)
 		}
 		ForEach(flags.filter { $0.shownWhen?.evaluate(config, environment) ?? true }, id: \.rawValue) { flag in
 			Toggle(isOn: binding(for: flag.rawValue)) {
@@ -466,11 +446,7 @@ struct IPv4Row: View {
 
 	var body: some View {
 		HStack {
-			if let symbol {
-				Label(label, systemImage: symbol)
-			} else {
-				Text(label)
-			}
+			Text(label)
 			Spacer()
 			TextField(required ? "192.168.1.10" : String(localized: "Optional", comment: "Optional address field"),
 					  text: $text)

@@ -24,7 +24,7 @@ struct MetricsColumnDetail: View {
 	
 	var body: some View {
 		SheetNavigationStack {
-			Form {
+			AltForm {
 				Section {
 					Picker("", selection: $selectedView) {
 						ForEach(ViewOption.allCases) { option in

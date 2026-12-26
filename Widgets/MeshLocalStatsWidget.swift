@@ -69,7 +69,7 @@ struct MeshLocalStatsWidget: Widget {
 		AppIntentConfiguration(kind: "MeshLocalStats", intent: MeshStatusWidgetIntent.self, provider: MeshStatusProvider()) { entry in
 			MeshStatusWidgetView(entry: entry)
 				.containerBackground(Color(UIColor.systemBackground), for: .widget)
-				.widgetURL(URL(string: "meshtastic:///connect"))
+				.widgetURL(URL(string: "altmesh:///connect"))
 		}
 		.configurationDisplayName("Mesh Status")
 		.description("Connection, nodes online and your radio's local stats.")
@@ -124,13 +124,13 @@ struct MeshStatusWidgetView: View {
 		switch family {
 		#if os(iOS)
 		case .accessoryInline:
-			Text("Open Meshtastic")
+			Text("Open AltMesh")
 		case .accessoryCircular:
 			// Two lines of caption text clip in the ~58pt circle; the icon alone reads.
 			Image(systemName: "antenna.radiowaves.left.and.right.slash")
 				.font(.title2)
 				.widgetAccentable()
-				.accessibilityLabel("Open Meshtastic to load mesh data")
+				.accessibilityLabel("Open AltMesh to load mesh data")
 		#endif
 		default:
 			VStack(spacing: 6) {
@@ -138,7 +138,7 @@ struct MeshStatusWidgetView: View {
 					.font(.title2)
 					.foregroundStyle(.secondary)
 					.widgetAccentable()
-				Text("Open Meshtastic to load mesh data")
+				Text("Open AltMesh to load mesh data")
 					.font(.caption2)
 					.multilineTextAlignment(.center)
 					.foregroundStyle(.secondary)

@@ -133,6 +133,7 @@ struct NodeDetail: View {
 	}
 	@State var showingCompassSheet = false
 	@State private var showingMeshView = false
+	@State private var showingNodeMap = false
 	@State private var nodeForDisplayNameEdit: NodeInfoEntity?
 	@State private var nodeForStatusMessageEdit: NodeInfoEntity?
 	/// Bumped whenever a local display name is set/cleared to force this view to re-render —
@@ -142,10 +143,7 @@ struct NodeDetail: View {
 
 	var body: some View {
 		if node.modelContext != nil, !node.isDeleted {
-			ScrollViewReader { scrollView in
-				Color.clear
-					.frame(height: 0) // Ensure it has no height
-					.id("topOfList")
+			Group {
 					nodeDetailList
 						.hostedSheet(isPresented: $showingCompassSheet) {
 							CompassView(waypointLocation: latestPosition?.nodeCoordinate ?? nil, waypointLongName: currentUser?.displayLongName, waypointShortName: currentUser?.shortName, color: Color(UIColor(hex: UInt32(nodeNum))), showsCloseButton: true)
@@ -173,7 +171,6 @@ struct NodeDetail: View {
 					}
 					.onAppear {
 						refreshNodeSummary()
-						scrollView.scrollTo("topOfList", anchor: .top)
 					}
 						.onChange(of: node.lastHeard) {
 							refreshNodeSummary()
@@ -193,7 +190,6 @@ struct NodeDetail: View {
 								airQualityNowCastAQI = node.airQualityNowCastAQI
 							}
 						}
-						.contentMargins(.top, 0, for: .scrollContent)
 					.navigationTitle(String((currentUser?.displayLongName ?? "Unknown".localized).addingVariationSelectors))
 					.navigationBarTitleDisplayMode(.inline)
 					.navigationDestination(item: $widgetLog) { log in
@@ -220,10 +216,11 @@ struct NodeDetail: View {
 
 	@ViewBuilder
 	private var nodeDetailList: some View {
-		List {
+		AltList {
+			Section { header }
+			nodeSection
 			NodeInfoItem(nodeNum: nodeNum, liveScreen: liveScreen)
 				.id(nodeNum)
-			nodeSection
 			environmentSection
 			airQualitySection
 			powerSection
@@ -233,6 +230,9 @@ struct NodeDetail: View {
 			administrationSection
 		}
 		.listStyle(.insetGrouped)
+		.navigationDestination(isPresented: $showingNodeMap) {
+			NodeMapSwiftUI(node: node, showUserLocation: accessoryManager.activeDeviceNum == nodeNum)
+		}
 		// The 3D model opens full screen from here rather than from its row: a sheet on a list row is
 		// rebuilt whenever the list rebuilds the row, which it does every few seconds.
 		.environment(\.presentDeviceModelFullScreen) { request in
@@ -272,41 +272,32 @@ struct NodeDetail: View {
 		nodeNum == accessoryManager.activeDeviceNum && accessoryManager.isConnected && node.metadata?.hasDisplay == true
 	}
 
+	private var header: some View {
+		let isOwnRadio = nodeNum == accessoryManager.activeDeviceNum
+		let canMessage = accessoryManager.activeDeviceNum != nil && !isOwnRadio && currentUser?.showsDirectMessageAction == true
+		return NodeDetailHeader(
+			reading: .init(
+				shortName: currentUser?.shortName ?? "?",
+				longName: currentUser?.displayLongName ?? "Unknown".localized,
+				lastHeard: node.lastHeard,
+				hopsAway: node.hopsAway,
+				viaMqtt: node.viaMqtt,
+				snr: node.snr,
+				rssi: node.rssi,
+				battery: node.batteryLevel ?? latestDeviceMetrics?.batteryLevel
+			),
+			isOwnRadio: isOwnRadio,
+			onMessage: canMessage ? { router.openConversation(withNode: nodeNum) } : nil,
+			onLocate: showMapLink && logAvailability.hasPositions ? { showingNodeMap = true } : nil,
+			traceNode: connectedNode != nil && !isOwnRadio ? node : nil
+		)
+	}
+
 	// MARK: - Node Section
 
 	@ViewBuilder
 	private var nodeSection: some View {
-		Section("Node") {
-			HStack(alignment: .center) {
-				Spacer()
-				CircleText(
-					text: currentUser?.shortName ?? "?",
-					color: Color(UIColor(hex: UInt32(nodeNum))),
-					circleSize: 75
-				)
-				if node.snr != 0 && !node.viaMqtt && node.hopsAway == 0 {
-					Spacer()
-					VStack {
-						let signalStrength = getLoRaSignalStrength(snr: node.snr, rssi: node.rssi, preset: modemPreset, noiseFloor: connectedNode?.recentNoiseFloor)
-						LoRaSignalStrengthIndicator(signalStrength: signalStrength)
-						Text("Signal \(signalStrength.description)").font(.footnote)
-						Text("SNR \(String(format: "%.2f", node.snr))dB")
-							.foregroundColor(signalStrength.color)
-							.font(.caption)
-						Text("RSSI \(node.rssi)dB")
-							.foregroundColor(getRssiColor(rssi: node.rssi))
-							.font(.caption)
-					}
-					.accessibilityElement(children: .combine)
-				}
-				if latestDeviceMetrics != nil {
-					Spacer()
-					BatteryGauge(node: node)
-				}
-				Spacer()
-			}
-			.accessibilityElement(children: .combine)
-			.listRowSeparator(.hidden)
+		Section(header: SectionTitle("Details")) {
 			if let user = currentUser {
 				if !user.keyMatch {
 					Label {
@@ -630,7 +621,7 @@ struct NodeDetail: View {
 		let metrics = latestEnvironmentMetrics.flatMap { hasEnvironmentReadings($0) ? $0 : nil }
 		let weatherLocation = UserDefaults.environmentEnableWeatherKit ? latestPosition?.nodeLocation : nil
 		if metrics != nil || weatherLocation != nil {
-			Section("Environment") {
+			Section(header: SectionTitle("Environment")) {
 				VStack(spacing: 0) {
 					if let metrics {
 						VStack {
@@ -721,7 +712,7 @@ struct NodeDetail: View {
 		if let metrics = latestAirQualityMetrics,
 		   metrics.pm25Standard != nil || metrics.pm10Standard != nil || metrics.pm100Standard != nil || metrics.co2 != nil
 		   || metrics.vocIndex != nil || metrics.noxIndex != nil {
-			Section("Air Quality") {
+			Section(header: SectionTitle("Air Quality")) {
 				VStack {
 					LazyVGrid(columns: gridItemLayout) {
 						// The indexes first, then CO2, then the raw particulate readings (µg/m³).
@@ -763,7 +754,7 @@ struct NodeDetail: View {
 	@ViewBuilder
 	private var powerSection: some View {
 		if let powerMetrics = latestPowerMetrics {
-			Section("Power") {
+			Section(header: SectionTitle("Power")) {
 				VStack {
 					PowerMetrics(metric: powerMetrics, labels: node.powerChannelLabels)
 				}
@@ -777,7 +768,7 @@ struct NodeDetail: View {
 	@ViewBuilder
 	private var hostSection: some View {
 		if let hostMetrics = latestHostMetrics {
-			Section("Host") {
+			Section(header: SectionTitle("Host")) {
 				HostMetricsReading(metrics: hostMetrics)
 			}
 		}
@@ -796,7 +787,7 @@ struct NodeDetail: View {
 		let hasDetectionSensorMetrics = logAvailability.hasDetectionSensorMetrics
 		let hasPax = logAvailability.hasPax
 
-		Section("Logs") {
+		Section(header: SectionTitle("Logs")) {
 			HStack {
 				NavigationLink {
 					DeviceMetricsLog(node: node)
@@ -812,17 +803,6 @@ struct NodeDetail: View {
 				telemetryRequest(.device)
 			}
 			if showMapLink {
-				NavigationLink {
-					NodeMapSwiftUI(node: node, showUserLocation: accessoryManager.activeDeviceNum == nodeNum)
-				} label: {
-					Label {
-						Text("Node Map")
-					} icon: {
-						Image(systemName: "map")
-							.symbolRenderingMode(.multicolor)
-					}
-				}
-				.disabled(!hasPositions)
 				if hasPositions {
 					Button {
 						router.selectedTab = .map
@@ -972,7 +952,7 @@ struct NodeDetail: View {
 
 	@ViewBuilder
 	private var actionsSection: some View {
-		Section("Actions") {
+		Section(header: SectionTitle("Actions")) {
 			if let user = currentUser {
 				NodeAlertsButton(
 					context: context,
@@ -992,15 +972,6 @@ struct NodeDetail: View {
 					node: node
 				)
 				if accessoryManager.activeDeviceNum != nodeNum {
-					if currentUser?.showsDirectMessageAction == true {
-						Button(action: {
-							if let url = URL(string: "meshtastic:///messages?userNum=\(nodeNum)") {
-								UIApplication.shared.open(url)
-							}
-						}) {
-							Label("Message", systemImage: "message")
-						}
-					}
 					ExchangePositionsButton(
 						node: node,
 						connectedNode: connectedNode
@@ -1008,9 +979,6 @@ struct NodeDetail: View {
 					ExchangeUserInfoButton(
 						node: node,
 						connectedNode: connectedNode
-					)
-					TraceRouteButton(
-						node: node
 					)
 					TrackInLiveActivityButton(nodeNum: nodeNum)
 					if node.isStoreForwardRouter {

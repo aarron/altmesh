@@ -17,7 +17,7 @@ struct DiscoveryHistoryView: View {
 	private var sessions: [DiscoverySessionEntity]
 
 	var body: some View {
-		List {
+		AltList {
 			Section {
 				NavigationLink {
 					DiscoveryBeaconsView()
@@ -40,7 +40,6 @@ struct DiscoveryHistoryView: View {
 				ForEach(sessions, id: \.timestamp) { session in
 					NavigationLink {
 						sessionDetailView(session)
-							.trackScreen(.discoverySession)
 					} label: {
 						sessionRow(session)
 					}
@@ -92,8 +91,8 @@ struct DiscoveryHistoryView: View {
 	// MARK: - Session Detail
 
 	private func sessionDetailView(_ session: DiscoverySessionEntity) -> some View {
-		List {
-			Section(header: Text("Map")) {
+		AltList {
+			Section(header: SectionTitle("Map")) {
 				DiscoveryMapView(
 					discoveredNodes: session.discoveredNodes,
 					userLatitude: session.userLatitude,

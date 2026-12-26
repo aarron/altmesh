@@ -7,7 +7,9 @@ import TipKit
 /// and the badge stay on `AppState` and are shared with every other window.
 struct MainScene: View {
 	let persistenceController: PersistenceController
-	@StateObject private var router = Router()
+	@StateObject private var router = Router(navigationState: NavigationState(
+		selectedTab: Router.launchTab(hasUsedRadio: !UserDefaults.preferredPeripheralId.isEmpty)
+	))
 	@StateObject private var nodeFilters = NodeFilterParameters()
 	@EnvironmentObject private var appState: AppState
 	@EnvironmentObject private var accessoryManager: AccessoryManager
@@ -150,7 +152,6 @@ struct MainScene: View {
 					addChannels: link.add,
 					accessoryManager: accessoryManager
 				)
-				.trackScreen(.saveChannelQRCode)
 				.presentationDetents([.large])
 				#if !targetEnvironment(macCatalyst)
 				.presentationDragIndicator(.visible)

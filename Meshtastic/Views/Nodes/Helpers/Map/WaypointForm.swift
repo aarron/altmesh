@@ -47,7 +47,7 @@ struct WaypointForm: View {
 		SheetNavigationStack {
 		Group {
 		if editMode {
-			Form {
+			AltForm {
 				if let cl = LocationsHandler.currentLocation {
 					let distance = CLLocation(latitude: cl.latitude, longitude: cl.longitude).distance(from: CLLocation(latitude: waypoint.mapCoordinate.latitude, longitude: waypoint.mapCoordinate.longitude ))
 					Section(header: Text("Coordinate") ) {
@@ -78,7 +78,7 @@ struct WaypointForm: View {
 						}
 					}
 				}
-				Section(header: Text("Waypoint Options")) {
+				Section(header: SectionTitle("Waypoint Options")) {
 					HStack {
 						Text("Name")
 						Spacer()
@@ -164,7 +164,7 @@ struct WaypointForm: View {
 						.toggleStyle(SwitchToggleStyle(tint: .accentColor))
 					}
 				}
-				Section(header: Text("Geofence")) {
+				Section(header: SectionTitle("Geofence")) {
 					Picker(selection: $geofenceRadius) {
 						Text("Off").tag(0.0)
 						ForEach(GeofenceRadius.allCases) { option in
@@ -315,7 +315,7 @@ struct WaypointForm: View {
 			.navigationBarTitleDisplayMode(.inline)
 			// end Form
 		} else {
-			List {
+			AltList {
 				Section {
 					if let created = createdByNode {
 						HStack(spacing: 8) {

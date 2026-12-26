@@ -85,7 +85,6 @@ struct DeviceScreenView: View {
 				keyboardCaptured = false
 			}
 		}
-		.trackScreen(.deviceScreen)
 	}
 
 	private var screen: some View {

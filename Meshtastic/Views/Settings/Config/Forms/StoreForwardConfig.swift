@@ -76,10 +76,10 @@ struct StoreForwardConfig: View {
 					Section {
 						Text("Store and forward servers require an ESP32 device with PSRAM or Linux Native.")
 							.font(.callout)
-							.foregroundColor(.gray)
+							.foregroundStyle(AltColor.textSecondary)
 					}
 				}
 			})
-		.navigationTitle("Store & Forward Config")
+		.navigationTitle("Store & forward")
 	}
 }

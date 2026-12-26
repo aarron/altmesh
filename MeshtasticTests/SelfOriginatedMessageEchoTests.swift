@@ -358,7 +358,7 @@ struct SelfOriginatedMessageEchoTests {
 		)
 
 		await notificationRecorder.waitForNextNotification()
-		#expect(notificationRecorder.notifications.first?.path == "meshtastic:///nodes?nodenum=\(peerNode)")
+		#expect(notificationRecorder.notifications.first?.path == "altmesh:///nodes?nodenum=\(peerNode)")
 	}
 
 	// MARK: - Self-originated DM
@@ -444,7 +444,7 @@ struct SelfOriginatedMessageEchoTests {
 
 		await notificationRecorder.waitForNextNotification()
 		#expect(!notificationRecorder.notifications.isEmpty, "peer DM must schedule a notification")
-		#expect(notificationRecorder.notifications.first?.path == "meshtastic:///messages?userNum=\(peerNode)&messageId=\(id)")
+		#expect(notificationRecorder.notifications.first?.path == "altmesh:///messages?userNum=\(peerNode)&messageId=\(id)")
 	}
 }
 

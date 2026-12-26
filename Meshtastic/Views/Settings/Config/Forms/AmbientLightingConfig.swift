@@ -49,7 +49,7 @@ struct AmbientLightingConfig: View {
 			save: { config, from, to in
 				_ = try await accessoryManager.saveAmbientLightingModuleConfig(config: config, fromUser: from, toUser: to)
 			})
-		.navigationTitle("Ambient Lighting Config")
+		.navigationTitle("Lights")
 	}
 }
 

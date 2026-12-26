@@ -14,17 +14,6 @@ struct DeviceOnboarding: View {
 		case localNetwork
 		case siri
 
-		/// Screen name reported to RUM. See `ScreenName`.
-		var screenName: ScreenName {
-			switch self {
-			case .welcome: return .onboardingWelcome
-			case .notifications: return .onboardingNotifications
-			case .location: return .onboardingLocation
-			case .bluetooth: return .onboardingBluetooth
-			case .localNetwork: return .onboardingLocalNetwork
-			case .siri: return .onboardingSiri
-			}
-		}
 	}
 
 	@EnvironmentObject var accessoryManager: AccessoryManager
@@ -55,8 +44,8 @@ struct DeviceOnboarding: View {
 
 	var welcomeView: some View {
 		OnboardingPage(
-			title: String(localized: "Welcome to Meshtastic"),
-			footer: String(localized: "Meshtastic does not collect any personal information. We do anonymously collect usage and crash data to improve the app."),
+			title: String(localized: "Welcome to AltMesh"),
+			footer: String(localized: "This app collects no usage or crash data."),
 			buttonTitle: String(localized: "Get started"),
 			action: { await goToNextStep(after: .welcome) }
 		) {
@@ -110,13 +99,6 @@ struct DeviceOnboarding: View {
 				title: String(localized: "Low Battery"),
 				text: String(localized: "Notifications for low battery alerts for the connected device."),
 				isOn: $lowBatteryNotifications
-			)
-			Text("Critical Alerts")
-				.font(.title3.bold())
-			OnboardingFeatureRow(
-				symbol: "exclamationmark.triangle.fill",
-				color: .red,
-				text: String(localized: "Select packets sent as critical will ignore the mute switch and Do Not Disturb settings in the OS notification center.")
 			)
 		}
 		.onAppear {
@@ -234,7 +216,7 @@ struct DeviceOnboarding: View {
 
 	var siriView: some View {
 		OnboardingPage(
-			title: String(localized: "Siri, Shortcuts & CarPlay"),
+			title: String(localized: "Siri & Shortcuts"),
 			intro: createSiriString(),
 			action: {
 				await requestSiriPermissions()
@@ -242,33 +224,27 @@ struct DeviceOnboarding: View {
 			}
 		) {
 			OnboardingFeatureRow(
-				symbol: "car.fill",
-				color: .red,
-				title: String(localized: "CarPlay Messaging"),
-				text: String(localized: "Read and reply to Meshtastic channel and direct messages directly from your car's display using CarPlay.")
-			)
-			OnboardingFeatureRow(
 				symbol: "message",
 				title: String(localized: "Send a Group Message"),
-				text: String(localized: "\"Send a Meshtastic group message\" — send a message to a mesh channel.")
+				text: String(localized: "\"Send a AltMesh group message\" — send a message to a mesh channel.")
 			)
 			OnboardingFeatureRow(
 				symbol: "bubble",
 				color: .indigo,
 				title: String(localized: "Send a Direct Message"),
-				text: String(localized: "\"Send a Meshtastic direct message\" — send a private message to a node.")
+				text: String(localized: "\"Send a AltMesh direct message\" — send a private message to a node.")
 			)
 			OnboardingFeatureRow(
 				symbol: "power",
 				color: .orange,
 				title: String(localized: "Shut Down / Restart Node"),
-				text: String(localized: "\"Shut down my Meshtastic node\" or \"Restart my Meshtastic node\".")
+				text: String(localized: "\"Shut down my AltMesh node\" or \"Restart my AltMesh node\".")
 			)
 			OnboardingFeatureRow(
 				symbol: "antenna.radiowaves.left.and.right.slash",
 				color: .green,
 				title: String(localized: "Disconnect Node"),
-				text: String(localized: "\"Disconnect Meshtastic\" — disconnect from the connected BLE node.")
+				text: String(localized: "\"Disconnect AltMesh\" — disconnect from the connected BLE node.")
 			)
 		}
 	}
@@ -279,7 +255,6 @@ struct DeviceOnboarding: View {
 			// needs the name here; the rest get it below.
 			welcomeView
 				.padding(.top, 44)
-				.trackScreen(SetupGuide.welcome.screenName)
 				.navigationDestination(for: SetupGuide.self) { guide in
 					Group {
 						switch guide {
@@ -297,7 +272,6 @@ struct DeviceOnboarding: View {
 							siriView
 						}
 					}
-					.trackScreen(guide.screenName)
 				}
 		}
 		.interactiveDismissDisabled()
@@ -373,7 +347,7 @@ extension DeviceOnboarding {
 	}
 
 	func createNotificationsString() -> AttributedString {
-		linkingSettings(AttributedString(localized: "Allow Meshtastic to send you notifications for messages, node events, and critical alerts. You can update notification permissions at any time from settings."))
+		linkingSettings(AttributedString(localized: "Allow AltMesh to send you notifications for messages and node events. You can update notification permissions at any time from settings."))
 	}
 
 	func createLocationString() -> AttributedString {
@@ -381,15 +355,15 @@ extension DeviceOnboarding {
 	}
 
 	func createLocalNetworkString() -> AttributedString {
-		linkingSettings(AttributedString(localized: "Meshtastic accesses your local network to connect to TCP-based accessories.  You can update the local network permissions at any time from settings."))
+		linkingSettings(AttributedString(localized: "AltMesh accesses your local network to connect to TCP-based accessories.  You can update the local network permissions at any time from settings."))
 	}
 
 	func createBluetoothString() -> AttributedString {
-		linkingSettings(AttributedString(localized: "Meshtastic uses Bluetooth to connect to BLE-based accessories.  You can update the permissions at any time from settings."))
+		linkingSettings(AttributedString(localized: "AltMesh uses Bluetooth to connect to BLE-based accessories.  You can update the permissions at any time from settings."))
 	}
 
 	func createSiriString() -> AttributedString {
-		linkingSettings(AttributedString(localized: "Meshtastic supports Siri, Shortcuts, and CarPlay so you can send and receive messages hands-free. You can update Siri permissions at any time from settings."))
+		linkingSettings(AttributedString(localized: "AltMesh supports Siri and Shortcuts so you can send and receive messages hands-free. You can update Siri permissions at any time from settings."))
 	}
 }
 
@@ -398,7 +372,7 @@ extension DeviceOnboarding {
 	func requestNotificationsPermissions() async {
 		let center = UNUserNotificationCenter.current()
 		do {
-			let success = try await center.requestAuthorization(options: [.alert, .badge, .sound, .criticalAlert])
+			let success = try await center.requestAuthorization(options: [.alert, .badge, .sound])
 			if success {
 				Logger.services.info("Notification permissions are enabled")
 			} else {

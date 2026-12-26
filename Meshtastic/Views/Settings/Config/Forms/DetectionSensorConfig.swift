@@ -81,7 +81,7 @@ struct DetectionSensorConfig: View {
 				// Only reachable while the sensor sections are hidden, so it reads as the
 				// section directly after Options rather than an afterthought at the end.
 				if config.wrappedValue.enabled, role == .client {
-					Section(header: Text("Client options")) {
+					Section(header: SectionTitle("Client options")) {
 						Toggle(isOn: $detectionNotificationsEnabled) {
 							Label("Enable Notifications", systemImage: "bell.badge")
 							Text("Detection sensor messages arrive as text messages. With notifications on you get one for each detection message received, and a matching unread badge.")
@@ -92,7 +92,7 @@ struct DetectionSensorConfig: View {
 					}
 				}
 			})
-		.navigationTitle("Detection Sensor Config")
+		.navigationTitle("Detection sensor")
 	}
 }
 
@@ -110,8 +110,8 @@ private struct DetectionEnabledRows: View {
 			}
 			if let description = Self.metadata?.description {
 				Text(description)
-					.foregroundColor(.gray)
-					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.font(.footnote)
 			}
 		}
 		if config.enabled {

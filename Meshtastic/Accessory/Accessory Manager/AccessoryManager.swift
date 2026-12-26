@@ -348,7 +348,7 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	var connectionStepper: SequentialSteps?
 	
 	// Flash counters — NOT @Published to avoid triggering re-renders of all observing views.
-	// RXTXIndicatorWidget observes these via onChange polling.
+	// TrafficReadout reads these once a second.
 	var packetsSent: Int = 0
 	var packetsReceived: Int = 0
 
@@ -1301,6 +1301,9 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 					await MeshPackets.shared.commitChannelRefreshStage(for: completedNodeNum, owner: refresh.owner)
 					// The first point where both the whole channel set and the LoRa config are in.
 					await reconcileChannelConversations()
+					if let node = getNodeInfo(id: completedNodeNum, context: context) {
+						RadioSettingsKeeper.shared.check(node.exportDeviceProfile(), nodeNum: completedNodeNum)
+					}
 					MeshShareSnapshotBuilder.refresh(nodeNum: completedNodeNum, context: context)
 					WidgetDataBroker.shared.refresh(.config)
 				}

@@ -73,7 +73,7 @@ struct AckErrors: View {
 
 struct AckErrorsPreviews: PreviewProvider {
 	static var previews: some View {
-		List {
+		AltList {
 			AckErrors()
 		}
 	}

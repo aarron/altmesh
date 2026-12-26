@@ -40,10 +40,10 @@ struct Tools: View {
 
 	var body: some View {
 		VStack {
-			List {
+			AltList {
 				#if !targetEnvironment(macCatalyst) && !os(visionOS)
 				if NFCReader.isAvailable {
-					Section(header: Text("NFC Tags")) {
+					Section(header: SectionTitle("NFC Tags")) {
 						if let node = connectedNode {
 							Text("Node Name: \(node.user?.longName ?? "Unknown".localized)")
 							Button {
@@ -71,7 +71,7 @@ struct Tools: View {
 				#endif
 			}
 		}
-		.navigationTitle("Tools")
+		.navigationTitle("NFC tools")
 		.navigationBarTitleDisplayMode(.inline)
 		.hostedAlert(
 			"Couldn't read tag",
@@ -92,7 +92,6 @@ struct Tools: View {
 				addChannels: link.add,
 				accessoryManager: accessoryManager
 			)
-			.trackScreen(.saveChannelQRCode)
 			.presentationDetents([.large])
 			#if !targetEnvironment(macCatalyst)
 			.presentationDragIndicator(.visible)

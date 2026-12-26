@@ -14,7 +14,7 @@ struct BLEBootloaderUpgradeView: View {
 	@Environment(\.firmwareUpdateRadio) private var radio
 	@EnvironmentObject private var accessoryManager: AccessoryManager
 	@StateObject private var model: BLEBootloaderUpgradeModel
-	/// The update being reported to Datadog; a retry starts a new one.
+	/// The update being logged; a retry starts a new one.
 	@State private var attempt: FirmwareFlashAttempt?
 	@State private var showStopConfirmation = false
 	/// Set when the radio's Bluetooth pairing is No PIN, which keeps a Bluetooth update from
@@ -59,6 +59,12 @@ struct BLEBootloaderUpgradeView: View {
 	}
 
 	var body: some View {
+		screen.onChange(of: model.isUnderWay) { _, isUnderWay in
+			if isUnderWay { radio?.updateIsStarting() }
+		}
+	}
+
+	private var screen: some View {
 		FirmwareUpdateScreen(
 			title: Text("Bootloader Update", comment: "Title of the bootloader update screen"),
 			onClose: {

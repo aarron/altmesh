@@ -14,14 +14,14 @@ struct OfflineMapsList: View {
 	@State private var importError: String?
 
 	var body: some View {
-		List {
+		AltList {
 			if let download = manager.activeDownload {
 				Section {
 					OfflineMapDownloadRow(download: download)
 				}
 			}
 
-			Section("Download") {
+			Section(header: SectionTitle("Download")) {
 				NavigationLink {
 					DownloadNewMapView()
 				} label: {
@@ -44,7 +44,7 @@ struct OfflineMapsList: View {
 			}
 
 			if manager.regions.isEmpty {
-				Section("Downloaded Maps") {
+				Section(header: SectionTitle("Downloaded Maps")) {
 					Text("No offline maps yet. Download an area to use the map without a connection.")
 						.font(.callout)
 						.foregroundStyle(.secondary)

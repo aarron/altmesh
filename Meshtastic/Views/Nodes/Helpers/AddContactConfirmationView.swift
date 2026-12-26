@@ -297,7 +297,6 @@ extension View {
 				pendingContact: pendingContact,
 				accessoryManager: accessoryManager
 			)
-			.trackScreen(.addContact)
 			.presentationDetents([.medium, .large])
 			#if !targetEnvironment(macCatalyst)
 			.presentationDragIndicator(.visible)

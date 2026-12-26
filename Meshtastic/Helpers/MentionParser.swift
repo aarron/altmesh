@@ -17,7 +17,7 @@ import SwiftData
 /// "Hello @!deadbeef, how are you?"
 ///
 /// // After resolveMentions(in:context:):
-/// "Hello [@Alice](meshtastic:///nodes?nodenum=3735928559), how are you?"
+/// "Hello [@Alice](altmesh:///nodes?nodenum=3735928559), how are you?"
 /// ```
 enum MentionParser {
 
@@ -91,7 +91,7 @@ enum MentionParser {
 	}
 
 	/// Replaces all `@!<hex>` mention tokens in `text` with markdown links of the form
-	/// `[@DisplayName](meshtastic:///nodes?nodenum=<num>)`.
+	/// `[@DisplayName](altmesh:///nodes?nodenum=<num>)`.
 	///
 	/// The display name is resolved live from the SwiftData `context` so name changes are
 	/// reflected immediately without re-sending the message. Tokens for unknown nodes fall
@@ -106,7 +106,7 @@ enum MentionParser {
 		for (range, hexId) in ranges.reversed() {
 			guard let num = nodeNum(from: hexId) else { continue }
 			let displayName = escapeMarkdown(resolveDisplayName(nodeNum: num, context: context))
-			let link = "[@\(displayName)](meshtastic:///nodes?nodenum=\(num))"
+			let link = "[@\(displayName)](altmesh:///nodes?nodenum=\(num))"
 			result.replaceSubrange(range, with: link)
 		}
 		return result

@@ -169,7 +169,7 @@ struct MeshtasticChannelURL: Sendable {
 		guard url.user == nil, url.password == nil, url.port == nil else {
 			return false
 		}
-		if url.scheme?.lowercased() == appScheme {
+		if AppLink.handles(url) {
 			let pathSegments = pathSegments(for: url)
 			if url.host == nil {
 				return pathSegments == [channelPathSegment]

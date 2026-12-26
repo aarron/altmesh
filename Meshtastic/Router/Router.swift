@@ -7,7 +7,20 @@ import SwiftUI
 class Router: ObservableObject {
 
 	@Published
-	var selectedTab: NavigationState.Tab
+	var selectedTab: NavigationState.Tab {
+		didSet {
+			switch selectedTab {
+			case .nodes, .map: lastNodesTab = selectedTab
+			// The connection is at the top of Radio, under any setting that is open.
+			case .connect: if !settingsPath.isEmpty { popToRoot(tab: .settings) }
+			case .messages, .settings: break
+			}
+		}
+	}
+
+	/// The view of the nodes last shown, `.nodes` for the list or `.map`.
+	@Published
+	private(set) var lastNodesTab: NavigationState.Tab = .nodes
 
 	/// Why a map file handed to the app (Open In, AirDrop, Files) could not be imported, for the
 	/// main window to show. Nil when there is nothing to say.
@@ -158,6 +171,7 @@ class Router: ObservableObject {
 		)
 	) {
 		self.selectedTab = navigationState.selectedTab
+		if navigationState.selectedTab == .map { self.lastNodesTab = .map }
 		self.messagesState = navigationState.messages
 		self.messagesSection = navigationState.messages?.sidebarSection
 		if let num = navigationState.nodeListSelectedNodeNum {
@@ -174,16 +188,16 @@ class Router: ObservableObject {
 		}.store(in: &cancellables)
 	}
 
-	/// A `meshtastic:` link the router handles: `meshtastic:///<path>`, or `meshtastic://meshtastic/<path>`
+	/// An `altmesh:` or `meshtastic:` link the router handles: `altmesh:///<path>`, or `meshtastic://meshtastic/<path>`
 	/// as firmware and provisioning tools print them. Contact and channel links are handled first.
 	nonisolated static func isRoutable(_ url: URL) -> Bool {
-		guard url.scheme?.lowercased() == "meshtastic" else { return false }
+		guard AppLink.handles(url) else { return false }
 		let host = url.host ?? ""
 		return host.isEmpty || host.lowercased() == "meshtastic"
 	}
 
 	func route(url: URL) {
-		guard url.scheme?.lowercased() == "meshtastic" else {
+		guard AppLink.handles(url) else {
 			Logger.services.error("🛣 [App] Received routing URL \(url, privacy: .public) with invalid scheme. Ignoring route.")
 			return
 		}
@@ -306,7 +320,7 @@ class Router: ObservableObject {
 		discoveryShowHistory = false
 	}
 
-	/// `meshtastic:///map?spatial=1[&nodenum=N]` asks for the spatial map volume. On visionOS that is
+	/// `altmesh:///map?spatial=1[&nodenum=N]` asks for the spatial map volume. On visionOS that is
 	/// the whole route: the main window opens the volume and stays on its tab. Elsewhere there is no
 	/// volume and the URL routes like `/map`.
 	@Published private(set) var spatialMapRequest: SpatialMapOpenRequest?

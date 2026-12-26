@@ -131,7 +131,7 @@ struct DocBrowserView: View {
 					if let needsLanguagePack {
 						languageDownloadBanner(languageCode: needsLanguagePack)
 					}
-					List {
+					AltList {
 						ForEach(filteredSections, id: \.section) { item in
 							let expansion = sectionExpansion(item.section)
 							#if targetEnvironment(macCatalyst)

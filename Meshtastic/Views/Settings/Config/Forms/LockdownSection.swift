@@ -16,7 +16,7 @@ struct LockdownSection: View {
 	var body: some View {
 		switch lockdown.state {
 		case .unlocked(let bootsRemaining, let validUntilEpoch):
-			Section(header: Text("Lockdown")) {
+			Section(header: SectionTitle("Lockdown")) {
 				Label {
 					VStack(alignment: .leading) {
 						Text("Session status")
