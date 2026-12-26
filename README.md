@@ -1,108 +1,62 @@
-<h1 align="center">Meshtastic Apple</h1>
+# AltMesh
 
-<p align="center">
-  <strong>iOS · iPadOS · macOS · watchOS · visionOS</strong><br>
-  Open-source LoRa mesh networking for Apple platforms
+A redesigned iPhone app for [Meshtastic](https://meshtastic.org) radios. AltMesh is a personal fork of [Meshtastic-Apple](https://github.com/meshtastic/Meshtastic-Apple), with a simpler layout and a new look. It works with the same radios and the same mesh.
+
+AltMesh is not an official Meshtastic app and isn't affiliated with or supported by the Meshtastic project.
+
+<p>
+  <img src="design/screens/messages.png" width="24%" alt="Messages tab with channel and direct conversations in one list">
+  <img src="design/screens/nodes.png" width="24%" alt="Nodes tab listing radios with hops, signal and when each was last heard">
+  <img src="design/screens/map.png" width="24%" alt="Nodes tab showing radios on a map">
+  <img src="design/screens/radio.png" width="24%" alt="Radio tab with the connected radio's status and settings">
 </p>
 
-<p align="center">
-  <a href="https://github.com/meshtastic/Meshtastic-Apple/actions"><img src="https://github.com/meshtastic/Meshtastic-Apple/actions/workflows/docs-deploy.yml/badge.svg" alt="Docs CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL%20v3-blue.svg" alt="License: GPL v3"></a>
-  <img src="https://img.shields.io/badge/Swift-6-orange.svg" alt="Swift 6">
-  <img src="https://img.shields.io/badge/platform-iOS%20%7C%20iPadOS%20%7C%20macOS%20%7C%20watchOS%20%7C%20visionOS-lightgrey.svg" alt="Platforms">
-</p>
+The screenshots use demo data.
 
-<p align="center">
-  <a href="https://meshtastic.github.io/Meshtastic-Apple/">User Guide</a> •
-  <a href="https://meshtastic.github.io/Meshtastic-Apple/developer.html">Developer Guide</a> •
-  <a href="#getting-started">Getting Started</a> •
-  <a href="LICENSE">License</a>
-</p>
+## What's different
 
----
+- **Three tabs.** Messages, Nodes and Radio. Channels and direct messages share one list, the map is part of Nodes, and settings are part of Radio.
+- **Switch radio.** Move from one radio to another without disconnecting first.
+- **Channel links and QR codes.** Paste a link, scan a code or pick a picture of one, then review the channels before saving them.
+- **Settings protection.** AltMesh keeps a copy of a radio's settings before a firmware update and offers to restore them if the update wipes them.
+- **No analytics or promotions.**
 
-## Overview
+Most other features come from Meshtastic-Apple. [design/EVALUATION.md](design/EVALUATION.md) and [design/PLAN.md](design/PLAN.md) explain the thinking behind the redesign.
 
-SwiftUI client applications for iOS, iPadOS, macOS, visionOS and watchOS that communicate with [Meshtastic](https://meshtastic.org) LoRa mesh radio devices over Bluetooth, TCP, and serial.
+## Status
 
-## Key Features
+AltMesh is in private testing through TestFlight and isn't on the App Store. It has mostly been tested on iPhone. The iPad, Mac, Apple Watch, Apple TV and Vision Pro code is still here but has had little or no testing since the redesign.
 
-- **Mesh messaging** — channel and direct messages over LoRa, with CarPlay and Siri support for hands-free use while driving
-- **Live map** — node positions, waypoints, and GeoJSON overlays with offline tile support
-- **Node management** — signal meter, device roles, encryption status, trace routes, and telemetry
-- **Full radio configuration** — LoRa, channels, security, Bluetooth, device, display, network, position, power, and all module configs
-- **Apple Watch companion** — node list and fox hunt compass on your wrist
-- **TAK integration** — CoT position relay and TAK server connectivity
-- **In-app documentation** — full offline help browser with dark-mode support and AI-powered search (iOS 26+)
+Channel links, QR codes and settings restore haven't been tried on a real radio yet. Keep your own copy of your channels and settings before you update a radio's firmware.
 
-## What's New
+## Build it
 
-### For Users
-
-- **May 2026** — **Docs Translation Pipeline** — Community-sourced translations: each device contributes on-device translations that are shared via a CDN feed so future users get instant localized docs.
-- **May 2026** — **Automatic Docs Translation** — On iOS 26+, in-app documentation is automatically translated into your device language using the Apple Translation framework.
-- **May 2026** — **Message Formatting Toolbar** — Markdown formatting toolbar in the message compose UI (iOS 18+/macOS 15+). Apply bold, italic, strikethrough, code, and links with one tap; live preview shows rendered output before sending.
-- **May 2026** — **Node List Layout** — Switchable Complete and Compact density modes for the node list. Compact mode reduces row height for large meshes (100+ nodes) with configurable detail toggles.
-- **May 2026** — [Signal Meter](https://meshtastic.github.io/Meshtastic-Apple/user/signal-meter.html) — New deep-dive page explaining how the LoRa signal quality meter works, why negative SNR values are normal, and how to interpret RSSI vs. SNR for your mesh.
-- **May 2026** — [Apple Watch App](https://meshtastic.github.io/Meshtastic-Apple/user/watch.html) — New page covering the companion watch app: node list, fox hunt compass, and how it syncs with your iPhone.
-- **Apr 2026** — **Local Mesh Discovery** — A diagnostic tool that cycles through multiple LoRa modem presets to audit the local RF environment, collecting nodes and telemetry across presets with configurable dwell times.
-
-### For Developers
-
-- **May 2026** — [Testing](https://meshtastic.github.io/Meshtastic-Apple/developer/testing.html) — Snapshot test conventions established: consolidated multi-state views into single combined images (light + dark pairs), use `assertViewSnapshot` helper with explicit `width`/`height` and `transparent: true` for icon snapshots.
-- **May 2026** — [Architecture](https://meshtastic.github.io/Meshtastic-Apple/developer/architecture.html) — In-app documentation system added: markdown source under `docs/` is converted to HTML by `scripts/build-docs.sh` and bundled at `Meshtastic/Resources/docs/`. Navigation is driven by `index.json`.
-- **May 2026** — **App Docs (Jekyll + In-App)** — Full offline documentation system: markdown source under `docs/`, GitHub Pages Jekyll site, in-app WKWebView browser with dark-mode support, and AI-powered search via Foundation Models (iOS 26+).
-
-## Getting Started
+You need a Mac with Xcode. The iPhone app runs on iOS 17.5 or later.
 
 1. Clone the repo.
     ```sh
-    git clone git@github.com:meshtastic/Meshtastic-Apple.git
+    git clone https://github.com/aarron/altmesh.git
+    cd altmesh
     ```
-2. Open the local directory.
+2. To run it on your own device, copy the signing example, then set your team ID, bundle ID prefix and app group in the copy. The simulator doesn't need this.
     ```sh
-    cd Meshtastic-Apple
+    cp Config/Local.xcconfig.example Config/Local.xcconfig
     ```
-3. Set up git hooks to automatically lint the project when you commit changes.
-    ```sh
-    ./scripts/setup-hooks.sh
-    ```
-4. Open `Meshtastic.xcworkspace`
+3. Open the workspace, then build and run the `Meshtastic` scheme. The project, scheme and folders keep their original names.
     ```sh
     open Meshtastic.xcworkspace
     ```
-5. Build and run the `Meshtastic` target.
 
-> `Meshtastic.xcodeproj` is generated from [`project.yml`](project.yml) by
-> [XcodeGen](https://github.com/yonaskolb/XcodeGen), but it is committed to the
-> repository — the steps above need no extra tooling. You only need XcodeGen
-> if you change targets, build settings or dependencies; then edit
-> `project.yml`, regenerate with the version pinned in `.xcodegen-version`, and
-> commit the result (see [CONTRIBUTING.md](CONTRIBUTING.md#changing-the-project-structure)).
-> Adding, moving or deleting source files needs neither.
+`Meshtastic.xcodeproj` is generated from [project.yml](project.yml) by [XcodeGen](https://github.com/yonaskolb/XcodeGen). You only need XcodeGen to change targets, build settings or dependencies.
 
-See [docs/developer/contributing.md](docs/developer/contributing.md) for code style, branch naming, PR checklist, and all other contribution guidelines.
+### Icons
+
+The app in the screenshots uses the Central icon set, whose licence doesn't allow publishing it here. Without it, the app uses Apple's SF Symbols.
 
 ## Documentation
 
-| Resource | Link |
-|----------|------|
-| User Guide | https://meshtastic.github.io/Meshtastic-Apple/ |
-| Developer Guide | https://meshtastic.github.io/Meshtastic-Apple/developer.html |
-| In-app | Settings → Help & Documentation |
+The guides in [docs](docs) and the [Meshtastic user guide](https://meshtastic.github.io/Meshtastic-Apple/) describe the original app. The features mostly still apply, but the screens look different and may be in other places.
 
-## Release Process
+## Credits and license
 
-For more information on how a new release of Meshtastic is managed, please refer to [RELEASING.md](./RELEASING.md).
-
-## License
-
-This project is licensed under the GPL v3. See the [LICENSE](LICENSE) file for details.
-
----
-
-<p align="center">
-  <a href="https://meshtastic.org">meshtastic.org</a> · 
-  <a href="https://github.com/meshtastic">GitHub @meshtastic</a>
-</p>
-
+AltMesh is built on the work of the [Meshtastic-Apple contributors](https://github.com/meshtastic/Meshtastic-Apple/graphs/contributors). Like the original, it is licensed under the GPL v3. See [LICENSE](LICENSE).
