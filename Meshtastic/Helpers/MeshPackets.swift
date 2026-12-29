@@ -573,50 +573,10 @@ actor MeshPackets: ModelActor {
 		}
 	}
 
-	// MARK: - Watch Snapshot
-
-	/// Value-copies every node the Watch cares about, on this actor.
-	///
-	/// The Watch update used to walk main-context entities while this actor's cap
-	/// eviction (`evictNodesIfOverCap`) and near-duplicate position pruning deleted
-	/// rows underneath them. An instance whose row another context deleted keeps
-	/// passing `modelContext != nil` / `isDeleted == false` (a context never learns
-	/// about another context's deletes), and the next persisted-property read traps
-	/// in SwiftData's backing-data lookup — the app's largest crash. Running the
-	/// snapshot here serializes it against every delete this actor performs, and
-	/// only value types cross back.
-	func watchNodeSnapshot(
-		userLatitude: Double,
-		userLongitude: Double,
-		maxDistanceMeters: Double
-	) -> [WatchNode] {
-		// A retired instance's container may already be torn down (see recreateShared()).
-		guard !invalidated else { return [] }
-		let descriptor = FetchDescriptor<NodeInfoEntity>(
-			predicate: #Predicate<NodeInfoEntity> { $0.user != nil }
-		)
-		let results: [NodeInfoEntity]
-		do {
-			results = try modelContext.fetch(descriptor)
-		} catch {
-			Logger.data.error("⌚ Watch snapshot fetch failed: \(error.localizedDescription, privacy: .public)")
-			return []
-		}
-		let userLocation = CLLocation(latitude: userLatitude, longitude: userLongitude)
-		// Every node's latest position in a couple of fetches, not a query per node: on a big mesh
-		// the per-node reads held the main thread for seconds on every watch update.
-		let positions = NodeInfoEntity.latestPositions(for: results, context: modelContext)
-		return results.compactMap { node in
-			positions[node.persistentModelID].flatMap {
-				WatchNode.make(from: node, position: $0, userLocation: userLocation, maxDistanceMeters: maxDistanceMeters)
-			}
-		}
-	}
-
 	// MARK: - Live Activity reading
 
-	/// What the Live Activity shows for a tracked node, value-copied on this actor for the same
-	/// reason as the watch snapshot: this actor deletes rows, and only value types cross back.
+	/// What the Live Activity shows for a tracked node, value-copied on this actor: it deletes
+	/// rows, and only value types cross back.
 	/// It also sees this actor's unsaved writes, so a reading taken right after a packet isn't
 	/// a debounced save behind.
 	struct LiveActivityNodeReading: Sendable {

@@ -1078,7 +1078,6 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 					Logger.mesh.info("[Remote Hardware] packet received from \(packet.from.toHex(), privacy: .public)")
 				case .positionApp:
 					await MeshPackets.shared.upsertPositionPacket(packet: packet)
-					WatchSessionManager.shared.sendNodesToWatch()
 					// Broadcast position to TAK clients
 					if let position = try? Position(serializedBytes: data.payload) {
 						Logger.tak.debug("Position received, calling broadcast")
@@ -1356,8 +1355,6 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 							WidgetDataBroker.shared.refresh(.config)
 						}
 
-						// Push updated node data to the companion Watch app
-						WatchSessionManager.shared.sendNodesToWatch()
 					} catch {
 						let nsError = error as NSError
 						Logger.data.error("💥 [Database] Error saving batch node info: \(nsError, privacy: .public)")

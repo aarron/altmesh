@@ -197,7 +197,6 @@ Show roughly the last 12 months of changes; archive entries older than a year by
 
 **May 2026** — [Signal Meter](signal-meter.md) — New deep-dive page explaining how the LoRa signal quality meter works, why negative SNR values are normal, and how to interpret RSSI vs. SNR.
 
-**May 2026** — [Apple Watch App](watch.md) — New page covering the companion watch app: node list, fox hunt compass, and how it syncs with your iPhone.
 
 **Apr 2026** — [CarPlay](carplay.md) — New page documenting CarPlay support: channels, direct messages, Siri voice commands, and Live Activity.
 

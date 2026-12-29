@@ -1024,19 +1024,6 @@ struct NodeDetail: View {
 						ShowInSpatialMapButton(nodeNum: nodeNum)
 						#endif
 					}
-					#if !targetEnvironment(macCatalyst)
-					if WatchSessionManager.shared.isWatchAvailable {
-						Button {
-							WatchSessionManager.shared.sendNodeForFoxhunt(nodeNum)
-						} label: {
-							Label {
-								Text("Foxhunt on your watch")
-							} icon: {
-								Image("custom.foxhunt")
-							}
-						}
-					}
-					#endif
 					IgnoreNodeButton(
 						node: node
 					)

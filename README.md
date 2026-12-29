@@ -25,7 +25,7 @@ Most other features come from Meshtastic-Apple. [design/EVALUATION.md](design/EV
 
 ## Status
 
-AltMesh is in private testing through TestFlight and isn't on the App Store. It has mostly been tested on iPhone. The iPad, Mac, Apple Watch, Apple TV and Vision Pro code is still here but has had little or no testing since the redesign.
+AltMesh is in private testing through TestFlight and isn't on the App Store. It has mostly been tested on iPhone. It should also run on iPad and Mac, but those have had little or no testing since the redesign. The Apple Watch, Apple TV and Vision Pro apps have been removed.
 
 Channel links, QR codes and settings restore haven't been tried on a real radio yet. Keep your own copy of your channels and settings before you update a radio's firmware.
 

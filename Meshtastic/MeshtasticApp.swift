@@ -107,8 +107,6 @@ struct MeshtasticAppleApp: App {
 			// Initialize map data manager
 			MapDataManager.shared.initialize()
 
-			// Initialize WatchConnectivity session
-			_ = WatchSessionManager.shared
 #if DEBUG
 			// Show tips in development — but not during marketing screenshot capture, where TipKit
 			// popovers would clutter the shots.
