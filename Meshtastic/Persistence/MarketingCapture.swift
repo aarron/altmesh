@@ -51,6 +51,26 @@ enum MarketingCapture {
 	/// `--event-firmware-preview FAB` to inspect the real connected UI without a radio.
 	/// `--demo-connected` shows the seeded data as if its radio were connected, and stays open.
 	static func simulateEventFirmwareIfNeeded(_ accessoryManager: AccessoryManager) {
+		// `--demo-pairing`: partway through pairing with a new radio.
+		if CommandLine.arguments.contains("--demo-pairing") {
+			simulateConnectedNode(accessoryManager)
+			accessoryManager.isConnected = false
+			accessoryManager.isConnecting = true
+			accessoryManager.state = .connecting
+			accessoryManager.allowDisconnect = true
+			accessoryManager.isPairingWithNewRadio = true
+			return
+		}
+		// `--demo-connect-failed`: pairing gave up from too far away.
+		if CommandLine.arguments.contains("--demo-connect-failed") {
+			accessoryManager.state = .discovering
+			accessoryManager.devices = [("Demo_38b2", -52), ("Demo_131a", -91)].map { name, rssi in
+				let id = UUID()
+				return Device(id: id, name: name, transportType: .ble, identifier: id.uuidString, rssi: rssi)
+			}
+			accessoryManager.lastConnectionError = ConnectFailure(cause: AccessoryError.disconnected("demo"), step: 1, wasPairing: true, weakSignal: true)
+			return
+		}
 		if CommandLine.arguments.contains("--demo-connected") {
 			simulateConnectedNode(accessoryManager)
 			accessoryManager.state = .subscribed

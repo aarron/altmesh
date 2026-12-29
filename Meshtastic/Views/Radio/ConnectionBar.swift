@@ -15,7 +15,7 @@ struct ConnectionBar: View {
 			HStack(spacing: 12) {
 				if accessoryManager.isConnecting {
 					ProgressView()
-					Text("Connecting to your radio")
+					Text(accessoryManager.isPairingWithNewRadio ? "Pairing with your radio" : "Connecting to your radio")
 				} else {
 					Text("No radio connected")
 				}

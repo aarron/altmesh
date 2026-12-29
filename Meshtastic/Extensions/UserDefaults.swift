@@ -82,6 +82,7 @@ extension UserDefaults {
 		case firstLaunch
 		case showDeviceOnboarding
 		case autoconnectOnDiscovery
+		case manualReconnectPeripheralIds
 		case purgeStaleNodeDays
 		case manualConnections
 		case testIntEnum
@@ -241,6 +242,22 @@ extension UserDefaults {
 	/// never correctness.
 	@UserDefault(.pairedPeripheralIds, defaultValue: [])
 	static var pairedPeripheralIds: [String]
+
+	/// Radios the app connects to only when asked, such as one visited now and then to change
+	/// its settings. The key is also read with @AppStorage, so it's stored as one string.
+	static let manualReconnectKey = Keys.manualReconnectPeripheralIds.rawValue
+
+	static func reconnectsAutomatically(to id: UUID, stored: String? = nil) -> Bool {
+		let ids = stored ?? UserDefaults.standard.string(forKey: manualReconnectKey) ?? ""
+		return !ids.split(separator: ",").contains(Substring(id.uuidString))
+	}
+
+	/// The stored list with the radio added or removed.
+	static func manualReconnectIds(_ stored: String, setting id: UUID, reconnects: Bool) -> String {
+		var ids = Set(stored.split(separator: ",").map(String.init))
+		if reconnects { ids.remove(id.uuidString) } else { ids.insert(id.uuidString) }
+		return ids.sorted().joined(separator: ",")
+	}
 
 	static func isPairedPeripheral(_ id: UUID) -> Bool {
 		pairedPeripheralIds.contains(id.uuidString)

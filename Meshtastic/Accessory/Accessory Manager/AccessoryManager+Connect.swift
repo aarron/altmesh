@@ -70,6 +70,9 @@ extension AccessoryManager {
 		let knownBonded = UserDefaults.isPairedPeripheral(device.id)
 		let isFirstTimeBLEBond = device.transportType == .ble && !knownBonded
 		let connectStepTimeout: Duration = isFirstTimeBLEBond ? .seconds(90) : .seconds(5)
+		self.isPairingWithNewRadio = isFirstTimeBLEBond
+		defer { self.isPairingWithNewRadio = false }
+		let weakSignalAtStart = (devices.first { $0.id == device.id } ?? device).getSignalStrength() == .weak
 
 		// Prepare to connect
 		let stepper = SequentialSteps(maxRetries: retries ?? maxRetries, retryDelay: retryDelay) {
@@ -334,7 +337,9 @@ extension AccessoryManager {
 				await bleTransport.resumeScanningAfterConnectionEstablished()
 			}
 		} catch AccessoryError.tooManyRetries {
-			self.lastConnectionError = AccessoryError.tooManyRetries
+			// Say why the last try failed. "Too Many Retries" alone gives nothing to act on.
+			let failure = await stepper.lastFailure
+			self.lastConnectionError = ConnectFailure(cause: failure?.error, step: failure?.step, wasPairing: isFirstTimeBLEBond, weakSignal: weakSignalAtStart)
 			try await self.closeConnection()
 			updateState(.discovering)
 		} catch {
@@ -390,7 +395,7 @@ actor SequentialSteps {
 		}
 	}
 	
-	private enum SequentialStepError: Error, LocalizedError {
+	enum SequentialStepError: Error, LocalizedError {
 		case timeout(stepNumber: Int, afterWaiting: Duration)
 		
 		var errorDescription: String? {
@@ -407,6 +412,8 @@ actor SequentialSteps {
 	var retryDelay: Duration
 	var isRunning: Bool = false
 	var externalError: Error?
+	/// The error that failed the most recent attempt, and the step it failed in.
+	private(set) var lastFailure: (step: Int, error: Error)?
 	
 	init(maxRetries: Int = 3, retryDelay: Duration = .seconds(3), @StepsBuilder _ builder: () -> [Step]) {
 		self.maxRetries	= maxRetries
@@ -491,6 +498,7 @@ actor SequentialSteps {
 					default:
 						Logger.transport.error("[Outer Step Retry Loop] Sequential process failed on step \(stepNumber) with error: \(error.localizedDescription, privacy: .public)")
 					}
+					lastFailure = (stepNumber, error)
 					// A cancelled process ends here with its error. Going round the retry loop
 					// would, on the last attempt, end it with tooManyRetries instead.
 					if cancelled {

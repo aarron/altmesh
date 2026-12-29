@@ -241,6 +241,9 @@ class AccessoryManager: ObservableObject, MqttClientProxyManagerDelegate {
 	@Published var activeDeviceNum: Int64?
 	@Published var allowDisconnect = false
 	@Published var lastConnectionError: Error?
+	/// True while connecting to a Bluetooth radio this phone hasn't paired with, when iOS may
+	/// ask for the radio's PIN.
+	@Published var isPairingWithNewRadio = false
 	/// Why the last radio switch stopped before clearing the store, for the Connect screen's alert.
 	@Published var radioSwitchFailure: String?
 	/// True while the connected radio's firmware is below `minimumVersion`. ContentView

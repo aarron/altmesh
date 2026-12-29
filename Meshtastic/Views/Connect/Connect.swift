@@ -68,6 +68,8 @@ struct RadioList<Rows: View>: View {
 	@State private var isSwitchingRadio = false
 	@State private var showingSwitchFailure = false
 	@State private var showingSwitchRadio = false
+	/// Radios the app connects to only when asked.
+	@AppStorage(UserDefaults.manualReconnectKey) private var manualReconnectIds = ""
 	@State private var showingShutdownConfirm = false
 	@State private var showingShareContactQR = false
 	/// The connected node as a plain protobuf value, copied when the share menu item is tapped.
@@ -322,7 +324,10 @@ struct RadioList<Rows: View>: View {
 			return .init(text: String(localized: "Connecting, try \(attempt) of \(maxAttempts)", comment: "The app is trying again to connect to the radio"), isBusy: true)
 		default:
 			if accessoryManager.isConnected { return .init(isLive: true, text: String(localized: "Connected")) }
-			if accessoryManager.isConnecting { return .init(text: String(localized: "Connecting"), isBusy: true) }
+			if accessoryManager.isConnecting {
+				let text = accessoryManager.isPairingWithNewRadio ? String(localized: "Pairing", comment: "The phone and a radio it hasn't used before are setting up Bluetooth") : String(localized: "Connecting")
+				return .init(text: text, isBusy: true)
+			}
 			return .init(text: String(localized: "No radio connected"))
 		}
 	}
@@ -368,6 +373,12 @@ struct RadioList<Rows: View>: View {
 				}
 				.buttonStyle(KeyButtonStyle(isSelected: true))
 			}
+			if accessoryManager.isConnecting, accessoryManager.isPairingWithNewRadio {
+				Text("If your phone asks for a PIN, enter the radio's PIN. Pairing can take up to 90 seconds and works best close to the radio.")
+					.font(.callout)
+					.foregroundStyle(AltColor.textSecondary)
+					.fixedSize(horizontal: false, vertical: true)
+			}
 			HStack(spacing: 8) {
 				if accessoryManager.isConnected {
 					Button {
@@ -411,6 +422,20 @@ struct RadioList<Rows: View>: View {
 					router.navigate(toSetting: .shareQRCode)
 				} label: {
 					Label("Share channels", systemImage: "square.and.arrow.up")
+				}
+			}
+			if accessoryManager.isConnected, let device = accessoryManager.activeConnection?.device, device.transportType == .ble {
+				// A toggle here shows as unavailable under the menu's button style, so the item
+				// names what tapping it does.
+				let reconnects = UserDefaults.reconnectsAutomatically(to: device.id, stored: manualReconnectIds)
+				Button {
+					manualReconnectIds = UserDefaults.manualReconnectIds(manualReconnectIds, setting: device.id, reconnects: !reconnects)
+				} label: {
+					if reconnects {
+						Label("Stop reconnecting automatically", systemImage: "arrow.triangle.2.circlepath")
+					} else {
+						Label("Reconnect automatically", systemImage: "arrow.triangle.2.circlepath")
+					}
 				}
 			}
 			if let node = safeNode {
@@ -925,7 +950,14 @@ struct DeviceRowLabel: View {
 		var parts: [String] = []
 		if isPreferred { parts.append(String(localized: "Used last", comment: "The radio in the list that was connected most recently")) }
 		parts.append(device.transportType.plainName)
-		if let strength = device.getSignalStrength() { parts.append(RadioList<EmptyView>.name(of: strength)) }
+		if let strength = device.getSignalStrength() {
+			// Pairing needs a steadier link than finding the radio does.
+			if strength == .weak, device.transportType == .ble, !UserDefaults.isPairedPeripheral(device.id) {
+				parts.append(String(localized: "weak signal, move closer to pair", comment: "Bluetooth signal to a radio the phone hasn't paired with"))
+			} else {
+				parts.append(RadioList<EmptyView>.name(of: strength))
+			}
+		}
 		if device.isManualConnection, let name = device.longName ?? device.shortName { parts.append(name) }
 		return parts.joined(separator: " · ")
 	}
